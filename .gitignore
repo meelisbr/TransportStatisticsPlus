@@ -1,0 +1,5 @@
+*.dll
+*.bak
+*.log
+output_log.txt
+patch_*.ps1
