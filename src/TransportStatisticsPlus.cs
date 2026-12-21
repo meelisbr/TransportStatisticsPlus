@@ -4242,7 +4242,6 @@ namespace TransportStatisticsPlus
         private static UIButton _btnAnalyst;
         private static UIButton _btnPreset;
         private static UIButton _btnFilter;
-        private static UIButton _btnFareMode;
         private static UILabel _statusLabel;
         private static UIPanel _subTabBar;
         private static UIPanel _columnHeaderBar;
@@ -4344,12 +4343,11 @@ namespace TransportStatisticsPlus
             _btnAnalyst = MakeBtn(controls, Strings.TabAnalyst, 82f, 28f, Strings.TipAnalystTab, OnAnalystTabClick);
             _btnPreset = MakeBtn(controls, "", 130f, 28f, "", OnPresetClick);
             _btnFilter = MakeBtn(controls, "", 92f, 28f, Strings.TipTimeFilter, OnFilterClick);
-            _btnFareMode = MakeBtn(controls, "", 76f, 28f, Strings.TipFareMode, OnFareModeClick);
             MakeBtn(controls, Strings.BtnRefresh, 68f, 28f, Strings.TipRefresh, OnRefreshClick);
 
             _statusLabel = controls.AddUIComponent<UILabel>();
             _statusLabel.autoSize = false;
-            _statusLabel.size = new Vector2(254f, 28f);
+            _statusLabel.size = new Vector2(334f, 28f);
             _statusLabel.verticalAlignment = UIVerticalAlignment.Middle;
             _statusLabel.textAlignment = UIHorizontalAlignment.Right;
             _statusLabel.textScale = 0.72f;
@@ -4426,7 +4424,6 @@ namespace TransportStatisticsPlus
         private static void OnAnalystTabClick() { _selectedLineId = 0; _tab = MainTab.Analyst; RequestRefresh(); }
         private static void OnPresetClick() { Settings.Preset = (PresetType)(((int)Settings.Preset + 1) % 3); Settings.Save(); RequestRefresh(); }
         private static void OnFilterClick() { Settings.Filter = (TimeFilter)(((int)Settings.Filter + 1) % 3); Settings.Save(); RequestRefresh(); }
-        private static void OnFareModeClick() { Settings.IncludeDepotUpkeep = !Settings.IncludeDepotUpkeep; Settings.Save(); RequestRefresh(); }
         private static void OnRefreshClick() { RequestRefresh(); }
 
         private static void OnSubLinesClick() { _subTab = AnalystSubTab.Lines; RequestRefresh(); }
@@ -4779,9 +4776,6 @@ namespace TransportStatisticsPlus
 
             _btnFilter.text = "Time: " + (Settings.Filter == TimeFilter.Day ? Strings.FilterDay : (Settings.Filter == TimeFilter.Night ? Strings.FilterNight : Strings.FilterAll));
             StyleButton(_btnFilter, false);
-
-            _btnFareMode.text = Settings.IncludeDepotUpkeep ? Strings.FareFull : Strings.FareDirect;
-            StyleButton(_btnFareMode, Settings.IncludeDepotUpkeep);
 
 
 
