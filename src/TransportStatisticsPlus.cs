@@ -14,7 +14,7 @@ namespace TransportStatisticsPlus
     public static class Strings
     {
         public const string ModName = "Transport Statistics+";
-        public const string ModVersion = "v0.1.6";
+        public const string ModVersion = "v0.1.7";
         public const string ModDescription = "Read-only line stats, bunching/load heat-maps, transfer counts, and saved rolling history.";
 
         public const string TabMayor = "Summary";
@@ -368,6 +368,7 @@ namespace TransportStatisticsPlus
                     if (k == "Preset" && int.TryParse(v, out iv) && iv >= 0 && iv <= 2) Preset = (PresetType)iv;
                     else if (k == "Filter" && int.TryParse(v, out iv) && iv >= 0 && iv <= 2) Filter = (TimeFilter)iv;
                     else if (k == "UseMph" && bool.TryParse(v, out bv)) UseMph = bv;
+                    else if (k == "IncludeDepotUpkeep" && bool.TryParse(v, out bv)) IncludeDepotUpkeep = bv;
                     else if (k == "ShowFallbackButton" && bool.TryParse(v, out bv)) ShowFallbackButton = bv;
                     else if (k == "VerboseLog" && bool.TryParse(v, out bv)) VerboseLog = bv;
                     else if (k == "FallbackBtnX" && float.TryParse(v, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out fv)) { FallbackBtnX = fv; HasFallbackPos = true; }
@@ -397,6 +398,7 @@ namespace TransportStatisticsPlus
                 sb.AppendLine("Preset=" + (int)Preset);
                 sb.AppendLine("Filter=" + (int)Filter);
                 sb.AppendLine("UseMph=" + UseMph);
+                sb.AppendLine("IncludeDepotUpkeep=" + IncludeDepotUpkeep);
                 sb.AppendLine("ShowFallbackButton=" + ShowFallbackButton);
                 sb.AppendLine("VerboseLog=" + VerboseLog);
                 if (HasFallbackPos)
@@ -477,11 +479,64 @@ namespace TransportStatisticsPlus
             {
                 StatsWindowUI.ToggleWindow();
             });
-            a.AddButton("Reset stats", delegate()
+
+            UILabel saveInfoLabel = null;
+            float resetArmUntil = -1f;
+            UIButton resetBtn = null;
+            resetBtn = a.AddButton("Reset stats", delegate()
             {
+                bool shiftHeld = Input.GetKey(KeyCode.LeftShift) || Input.GetKey(KeyCode.RightShift);
+                if (!shiftHeld && Time.realtimeSinceStartup > resetArmUntil)
+                {
+                    resetArmUntil = Time.realtimeSinceStartup + 4f;
+                    if (resetBtn != null) resetBtn.text = "Click again to confirm reset (or Shift+click)";
+                    return;
+                }
+                resetArmUntil = -1f;
+                if (resetBtn != null) resetBtn.text = "Reset stats";
+                StatsCollector.ClearStagedSaveData();
                 StatsCollector.ResetAll();
-                if (StatsWindowUI.IsLineDetailActive()) StatsWindowUI.RequestRefresh();
-            });
+                if (saveInfoLabel != null) saveInfoLabel.text = FormatSaveReadout();
+                if (StatsWindowUI.IsVisible) StatsWindowUI.RequestRefresh();
+            }) as UIButton;
+
+            UIHelperBase s = helper.AddGroup("Save Data");
+            UIComponent savePanel = (s is UIHelper) ? (((UIHelper)s).self as UIComponent) : null;
+            if (savePanel != null)
+            {
+                saveInfoLabel = savePanel.AddUIComponent<UILabel>();
+                saveInfoLabel.textScale = 0.85f;
+                saveInfoLabel.textColor = new Color32(200, 210, 220, 255);
+                saveInfoLabel.autoSize = true;
+                saveInfoLabel.text = FormatSaveReadout();
+            }
+
+            float eraseArmUntil = -1f;
+            UIButton eraseBtn = null;
+            eraseBtn = s.AddButton("Erase saved stats", delegate()
+            {
+                bool shiftHeld = Input.GetKey(KeyCode.LeftShift) || Input.GetKey(KeyCode.RightShift);
+                if (!shiftHeld && Time.realtimeSinceStartup > eraseArmUntil)
+                {
+                    eraseArmUntil = Time.realtimeSinceStartup + 4f;
+                    if (eraseBtn != null) eraseBtn.text = "Click again to confirm erase (or Shift+click)";
+                    return;
+                }
+                eraseArmUntil = -1f;
+                if (eraseBtn != null) eraseBtn.text = "Erase saved stats";
+                StatsSerializableData.EraseSavedData();
+                StatsCollector.ClearStagedSaveData();
+                StatsCollector.ResetAll();
+                StatsCollector.LastSaveBytes = 0;
+                if (saveInfoLabel != null) saveInfoLabel.text = FormatSaveReadout();
+                if (StatsWindowUI.IsVisible) StatsWindowUI.RequestRefresh();
+            }) as UIButton;
+        }
+
+        private static string FormatSaveReadout()
+        {
+            return string.Format("Saved size: {0} bytes | Restored lines: {1}",
+                StatsCollector.LastSaveBytes, StatsCollector.LastRestoredLineCount);
         }
     }
 
@@ -532,9 +587,33 @@ namespace TransportStatisticsPlus
 
     public class StatsSerializableData : SerializableDataExtensionBase
     {
+        private static ISerializableData _serializableDataManager;
+
+        public override void OnCreated(ISerializableData serializableData)
+        {
+            base.OnCreated(serializableData);
+            _serializableDataManager = serializableData;
+        }
+
+        public static bool EraseSavedData()
+        {
+            if (_serializableDataManager == null) return false;
+            try
+            {
+                _serializableDataManager.EraseData(StatsCollector.SaveDataKey);
+                return true;
+            }
+            catch (Exception ex)
+            {
+                Debug.LogWarning("[TransportStatisticsPlus] Failed to erase saved stats: " + ex.Message);
+                return false;
+            }
+        }
+
         public override void OnLoadData()
         {
             if (serializableDataManager == null) return;
+            _serializableDataManager = serializableDataManager;
             try
             {
                 byte[] raw = serializableDataManager.LoadData(StatsCollector.SaveDataKey);
@@ -544,22 +623,26 @@ namespace TransportStatisticsPlus
             {
                 Debug.LogWarning("[TransportStatisticsPlus] Failed to read saved stats: " + ex.Message);
                 StatsCollector.ClearStagedSaveData();
+                StatsCollector.LastSaveBytes = 0;
             }
         }
 
         public override void OnSaveData()
         {
             if (!Loader.InGame || serializableDataManager == null) return;
+            _serializableDataManager = serializableDataManager;
             try
             {
                 byte[] payload = StatsCollector.SerializeSaveData();
                 if (payload == null || payload.Length == 0)
                 {
                     serializableDataManager.EraseData(StatsCollector.SaveDataKey);
+                    StatsCollector.LastSaveBytes = 0;
                 }
                 else
                 {
                     serializableDataManager.SaveData(StatsCollector.SaveDataKey, payload);
+                    StatsCollector.LastSaveBytes = payload.Length;
                     if (Settings.VerboseLog)
                     {
                         Debug.Log("[TransportStatisticsPlus] Saved " + payload.Length + " bytes of stats.");
@@ -907,6 +990,24 @@ namespace TransportStatisticsPlus
         public int MaxPax = 0;
     }
 
+    public struct PhaseStreaks
+    {
+        public int Overflow;
+        public int Crowded;
+        public int Bunching;
+        public int Slow;
+        public int Headway;
+
+        public void Reset()
+        {
+            Overflow = 0;
+            Crowded = 0;
+            Bunching = 0;
+            Slow = 0;
+            Headway = 0;
+        }
+    }
+
     public class LineTrackData
     {
         public ushort LineId;
@@ -957,11 +1058,9 @@ namespace TransportStatisticsPlus
         public float LastTrendNowAvg = 0f;
 
         // Recurring Mayor's View streaks (evaluated passively in StepSlow ~every 20 sim sec)
-        public int StreakOverflow = 0;
-        public int StreakCrowded = 0;
-        public int StreakBunching = 0;
-        public int StreakSlow = 0;
-        public int StreakHeadway = 0;
+        public PhaseStreaks StreaksAll;
+        public PhaseStreaks StreaksDay;
+        public PhaseStreaks StreaksNight;
 
         public void ResetMetricsKeepTopology()
         {
@@ -1023,11 +1122,9 @@ namespace TransportStatisticsPlus
             LastTrendPct = 0f;
             LastTrendPrevAvg = 0f;
             LastTrendNowAvg = 0f;
-            StreakOverflow = 0;
-            StreakCrowded = 0;
-            StreakBunching = 0;
-            StreakSlow = 0;
-            StreakHeadway = 0;
+            StreaksAll.Reset();
+            StreaksDay.Reset();
+            StreaksNight.Reset();
         }
     }
 
@@ -1227,7 +1324,9 @@ namespace TransportStatisticsPlus
 
         public const string SaveDataKey = "TransportStatisticsPlus_v1";
         private const uint SaveMagic = 0x54535031u; // "TSP1"
-        private const ushort SaveFormatVersion = 1;
+        private const ushort SaveFormatVersion = 2;
+        public static int LastSaveBytes = 0;
+        public static int LastRestoredLineCount = 0;
         private const int MaxSaveBytes = 4 * 1024 * 1024;
         private const int MaxSavedTransfers = 512;
         private const uint PeakDecayIntervalTicks = 8192u;    // ~2.2 sim min
@@ -1281,7 +1380,8 @@ namespace TransportStatisticsPlus
                 _lastDayOfYear = -1;
                 _dayCounter = 0;
                 _hasLastIsNight = false;
-                _lastIsNight = false; } finally { System.Threading.Monitor.Exit(__lk); } }
+                _lastIsNight = false;
+                LastRestoredLineCount = 0; } finally { System.Threading.Monitor.Exit(__lk); } }
         }
 
         private static long GridKey(int cx, int cz)
@@ -1726,55 +1826,66 @@ namespace TransportStatisticsPlus
             foreach (KeyValuePair<ushort, LineTrackData> kv in _lines)
             {
                 LineTrackData ld = kv.Value;
-
-                double distAll = 0.0, secAll = 0.0;
-                float bestPeak = -1f;
-                int peakSamples = 0;
-                for (int i = 0; i < ld.Legs.Count; i++)
-                {
-                    LegStatData lg = ld.Legs[i];
-                    distAll += lg.TravelDistanceAll.Total();
-                    secAll += lg.TravelSecondsAll.Total();
-                    if (lg.LoadAll.Count > 0)
-                    {
-                        float m = lg.LoadAll.Mean();
-                        if (m > bestPeak) { bestPeak = m; peakSamples = lg.LoadAll.Count; }
-                    }
-                }
-
-                float hwSum = 0f; int hwCnt = 0; int totalGaps = 0;
-                float cvMax = 0f; int cvCnt = 0; int leftBehind = 0;
-                for (int i = 0; i < ld.Stops.Count; i++)
-                {
-                    StopStatData sd = ld.Stops[i];
-                    leftBehind += sd.LeftBehindAll;
-                    if (sd.HeadwaysAll.Count >= Settings.MinGapsForHeadway)
-                    {
-                        hwSum += sd.HeadwaysAll.Mean();
-                        hwCnt++;
-                        totalGaps += sd.HeadwaysAll.Count;
-                    }
-                    if (sd.HeadwaysAll.Count >= Settings.MinGapsForBunching)
-                    {
-                        float cv = sd.HeadwaysAll.CV();
-                        cvCnt++;
-                        if (cv > cvMax) cvMax = cv;
-                    }
-                }
-
-                bool hitOverflow = leftBehind >= 3;
-                bool hitCrowded = peakSamples >= 3 && bestPeak >= thr.PeakLoadWarn;
-                bool hitBunching = ld.ActiveVehicles >= 2 && cvCnt > 0 && totalGaps >= 8 && cvMax > thr.MaxBunchingCV;
-                float minSpd = ld.IsRail ? thr.MinRailSpeedKmh : thr.MinRoadSpeedKmh;
-                bool hitSlow = ld.CompletedLegsAll >= 6 && secAll > 0.0 && ((float)(distAll / secAll * 3.6)) < minSpd;
-                bool hitHeadway = hwCnt > 0 && totalGaps >= 6 && (hwSum / hwCnt) > thr.MaxHeadwayMin;
-
-                ld.StreakOverflow = hitOverflow ? Math.Min(20, ld.StreakOverflow + 1) : Math.Max(0, ld.StreakOverflow - 1);
-                ld.StreakCrowded  = hitCrowded  ? Math.Min(20, ld.StreakCrowded + 1)  : Math.Max(0, ld.StreakCrowded - 1);
-                ld.StreakBunching = hitBunching ? Math.Min(20, ld.StreakBunching + 1) : Math.Max(0, ld.StreakBunching - 1);
-                ld.StreakSlow     = hitSlow     ? Math.Min(20, ld.StreakSlow + 1)     : Math.Max(0, ld.StreakSlow - 1);
-                ld.StreakHeadway  = hitHeadway  ? Math.Min(20, ld.StreakHeadway + 1)  : Math.Max(0, ld.StreakHeadway - 1);
+                EvaluatePhaseStreaks(ld, TimeFilter.All, thr, ref ld.StreaksAll);
+                EvaluatePhaseStreaks(ld, TimeFilter.Day, thr, ref ld.StreaksDay);
+                EvaluatePhaseStreaks(ld, TimeFilter.Night, thr, ref ld.StreaksNight);
             }
+        }
+
+        private static void EvaluatePhaseStreaks(LineTrackData ld, TimeFilter phase, PresetThresholds thr, ref PhaseStreaks streaks)
+        {
+            double dist = 0.0, sec = 0.0;
+            float bestPeak = -1f;
+            int peakSamples = 0;
+            for (int i = 0; i < ld.Legs.Count; i++)
+            {
+                LegStatData lg = ld.Legs[i];
+                RollingFloat distPool = phase == TimeFilter.Day ? lg.TravelDistanceDay : (phase == TimeFilter.Night ? lg.TravelDistanceNight : lg.TravelDistanceAll);
+                RollingFloat secPool = phase == TimeFilter.Day ? lg.TravelSecondsDay : (phase == TimeFilter.Night ? lg.TravelSecondsNight : lg.TravelSecondsAll);
+                RollingFloat loadPool = phase == TimeFilter.Day ? lg.LoadDay : (phase == TimeFilter.Night ? lg.LoadNight : lg.LoadAll);
+                dist += distPool.Total();
+                sec += secPool.Total();
+                if (loadPool.Count > 0)
+                {
+                    float m = loadPool.Mean();
+                    if (m > bestPeak) { bestPeak = m; peakSamples = loadPool.Count; }
+                }
+            }
+
+            float hwSum = 0f; int hwCnt = 0; int totalGaps = 0;
+            float cvMax = 0f; int cvCnt = 0; int leftBehind = 0;
+            for (int i = 0; i < ld.Stops.Count; i++)
+            {
+                StopStatData sd = ld.Stops[i];
+                leftBehind += phase == TimeFilter.Day ? sd.LeftBehindDay : (phase == TimeFilter.Night ? sd.LeftBehindNight : sd.LeftBehindAll);
+                RollingFloat hwPool = phase == TimeFilter.Day ? sd.HeadwaysDay : (phase == TimeFilter.Night ? sd.HeadwaysNight : sd.HeadwaysAll);
+                if (hwPool.Count >= Settings.MinGapsForHeadway)
+                {
+                    hwSum += hwPool.Mean();
+                    hwCnt++;
+                    totalGaps += hwPool.Count;
+                }
+                if (hwPool.Count >= Settings.MinGapsForBunching)
+                {
+                    float cv = hwPool.CV();
+                    cvCnt++;
+                    if (cv > cvMax) cvMax = cv;
+                }
+            }
+
+            int completedLegs = phase == TimeFilter.Day ? ld.CompletedLegsDay : (phase == TimeFilter.Night ? ld.CompletedLegsNight : ld.CompletedLegsAll);
+            bool hitOverflow = leftBehind >= 3;
+            bool hitCrowded = peakSamples >= 3 && bestPeak >= thr.PeakLoadWarn;
+            bool hitBunching = ld.ActiveVehicles >= 2 && cvCnt > 0 && totalGaps >= 8 && cvMax > thr.MaxBunchingCV;
+            float minSpd = ld.IsRail ? thr.MinRailSpeedKmh : thr.MinRoadSpeedKmh;
+            bool hitSlow = completedLegs >= 6 && sec > 0.0 && ((float)(dist / sec * 3.6)) < minSpd;
+            bool hitHeadway = hwCnt > 0 && totalGaps >= 6 && (hwSum / hwCnt) > thr.MaxHeadwayMin;
+
+            streaks.Overflow = hitOverflow ? Math.Min(20, streaks.Overflow + 1) : Math.Max(0, streaks.Overflow - 1);
+            streaks.Crowded  = hitCrowded  ? Math.Min(20, streaks.Crowded + 1)  : Math.Max(0, streaks.Crowded - 1);
+            streaks.Bunching = hitBunching ? Math.Min(20, streaks.Bunching + 1) : Math.Max(0, streaks.Bunching - 1);
+            streaks.Slow     = hitSlow     ? Math.Min(20, streaks.Slow + 1)     : Math.Max(0, streaks.Slow - 1);
+            streaks.Headway  = hitHeadway  ? Math.Min(20, streaks.Headway + 1)  : Math.Max(0, streaks.Headway - 1);
         }
 
         private static void ScanDepotUpkeep()
@@ -2554,11 +2665,12 @@ namespace TransportStatisticsPlus
             ls.StopCount = ld.Stops.Count;
             ls.FirstStopLabel = ld.Stops.Count > 0 ? ld.Stops[0].Label : "";
             ls.HasLowDaySample = (_dayCounter < 1);
-            ls.StreakOverflow = ld.StreakOverflow;
-            ls.StreakCrowded = ld.StreakCrowded;
-            ls.StreakBunching = ld.StreakBunching;
-            ls.StreakSlow = ld.StreakSlow;
-            ls.StreakHeadway = ld.StreakHeadway;
+            PhaseStreaks streaks = filter == TimeFilter.Day ? ld.StreaksDay : (filter == TimeFilter.Night ? ld.StreaksNight : ld.StreaksAll);
+            ls.StreakOverflow = streaks.Overflow;
+            ls.StreakCrowded = streaks.Crowded;
+            ls.StreakBunching = streaks.Bunching;
+            ls.StreakSlow = streaks.Slow;
+            ls.StreakHeadway = streaks.Headway;
 
             float totalLen = 0f;
             if (includeDetail) _tempLegStarts.Clear();
@@ -2932,7 +3044,11 @@ namespace TransportStatisticsPlus
         {
             object __lk = _lock;
             System.Threading.Monitor.Enter(__lk);
-            try { _stagedSaveData = raw; }
+            try
+            {
+                _stagedSaveData = raw;
+                LastSaveBytes = raw != null ? raw.Length : 0;
+            }
             finally { System.Threading.Monitor.Exit(__lk); }
         }
 
@@ -3064,6 +3180,26 @@ namespace TransportStatisticsPlus
             return true;
         }
 
+        private static void WritePhaseStreaks(System.IO.BinaryWriter bw, PhaseStreaks s)
+        {
+            bw.Write((byte)Math.Min(255, Math.Max(0, s.Overflow)));
+            bw.Write((byte)Math.Min(255, Math.Max(0, s.Crowded)));
+            bw.Write((byte)Math.Min(255, Math.Max(0, s.Bunching)));
+            bw.Write((byte)Math.Min(255, Math.Max(0, s.Slow)));
+            bw.Write((byte)Math.Min(255, Math.Max(0, s.Headway)));
+        }
+
+        private static PhaseStreaks ReadPhaseStreaks(System.IO.BinaryReader br)
+        {
+            PhaseStreaks s;
+            s.Overflow = br.ReadByte();
+            s.Crowded = br.ReadByte();
+            s.Bunching = br.ReadByte();
+            s.Slow = br.ReadByte();
+            s.Headway = br.ReadByte();
+            return s;
+        }
+
         public static byte[] SerializeSaveData()
         {
             if (!Loader.InGame || !Singleton<SimulationManager>.exists) return null;
@@ -3146,11 +3282,9 @@ namespace TransportStatisticsPlus
                         lw.Write(ld.LastTrendPrevAvg);
                         lw.Write(ld.LastTrendNowAvg);
 
-                        lw.Write((byte)Math.Min(255, Math.Max(0, ld.StreakOverflow)));
-                        lw.Write((byte)Math.Min(255, Math.Max(0, ld.StreakCrowded)));
-                        lw.Write((byte)Math.Min(255, Math.Max(0, ld.StreakBunching)));
-                        lw.Write((byte)Math.Min(255, Math.Max(0, ld.StreakSlow)));
-                        lw.Write((byte)Math.Min(255, Math.Max(0, ld.StreakHeadway)));
+                        WritePhaseStreaks(lw, ld.StreaksAll);
+                        WritePhaseStreaks(lw, ld.StreaksDay);
+                        WritePhaseStreaks(lw, ld.StreaksNight);
 
                         for (int s = 0; s < ld.Stops.Count; s++)
                         {
@@ -3280,7 +3414,11 @@ namespace TransportStatisticsPlus
                 {
                     uint magic = br.ReadUInt32();
                     ushort ver = br.ReadUInt16();
-                    if (magic != SaveMagic || ver != SaveFormatVersion) return 0;
+                    if (magic != SaveMagic || ver < 1 || ver > SaveFormatVersion) return 0;
+                    if (ver < SaveFormatVersion)
+                    {
+                        Debug.Log("[TransportStatisticsPlus] Migrating saved stats from format v" + ver + " to v" + SaveFormatVersion + ".");
+                    }
 
                     uint savedTick = br.ReadUInt32();
                     long savedGameTicks = br.ReadInt64();
@@ -3419,17 +3557,24 @@ namespace TransportStatisticsPlus
                             }
                         }
 
-                        if (ms.Position + 19 > chunkEnd) { ms.Position = chunkEnd; continue; }
+                        int streakBytes = ver >= 2 ? 15 : 5;
+                        if (ms.Position + 14 + streakBytes > chunkEnd) { ms.Position = chunkEnd; continue; }
                         ld.ConsecutiveSurgeDays = br.ReadByte();
                         ld.ConsecutiveDropDays = br.ReadByte();
                         ld.LastTrendPct = br.ReadSingle();
                         ld.LastTrendPrevAvg = br.ReadSingle();
                         ld.LastTrendNowAvg = br.ReadSingle();
-                        ld.StreakOverflow = br.ReadByte();
-                        ld.StreakCrowded = br.ReadByte();
-                        ld.StreakBunching = br.ReadByte();
-                        ld.StreakSlow = br.ReadByte();
-                        ld.StreakHeadway = br.ReadByte();
+                        ld.StreaksAll = ReadPhaseStreaks(br);
+                        if (ver >= 2)
+                        {
+                            ld.StreaksDay = ReadPhaseStreaks(br);
+                            ld.StreaksNight = ReadPhaseStreaks(br);
+                        }
+                        else
+                        {
+                            ld.StreaksDay.Reset();
+                            ld.StreaksNight.Reset();
+                        }
 
                         bool lineOk = true;
                         for (int s = 0; s < ld.Stops.Count; s++)
@@ -3577,6 +3722,7 @@ namespace TransportStatisticsPlus
                 System.Threading.Monitor.Exit(__lk);
             }
 
+            LastRestoredLineCount = restoredCount;
             return restoredCount;
         }
 
@@ -4091,12 +4237,12 @@ namespace TransportStatisticsPlus
         private static bool _fallbackMouseDown = false;
         private static bool _fallbackDragged = false;
         private static Vector2 _fallbackDownScreenPos = Vector2.zero;
-        private static Vector3 _fallbackLastWorldPos = Vector3.zero;
 
         private static UIButton _btnMayor;
         private static UIButton _btnAnalyst;
         private static UIButton _btnPreset;
         private static UIButton _btnFilter;
+        private static UIButton _btnFareMode;
         private static UILabel _statusLabel;
         private static UIPanel _subTabBar;
         private static UIPanel _columnHeaderBar;
@@ -4198,11 +4344,12 @@ namespace TransportStatisticsPlus
             _btnAnalyst = MakeBtn(controls, Strings.TabAnalyst, 82f, 28f, Strings.TipAnalystTab, OnAnalystTabClick);
             _btnPreset = MakeBtn(controls, "", 130f, 28f, "", OnPresetClick);
             _btnFilter = MakeBtn(controls, "", 92f, 28f, Strings.TipTimeFilter, OnFilterClick);
+            _btnFareMode = MakeBtn(controls, "", 76f, 28f, Strings.TipFareMode, OnFareModeClick);
             MakeBtn(controls, Strings.BtnRefresh, 68f, 28f, Strings.TipRefresh, OnRefreshClick);
 
             _statusLabel = controls.AddUIComponent<UILabel>();
             _statusLabel.autoSize = false;
-            _statusLabel.size = new Vector2(334f, 28f);
+            _statusLabel.size = new Vector2(254f, 28f);
             _statusLabel.verticalAlignment = UIVerticalAlignment.Middle;
             _statusLabel.textAlignment = UIHorizontalAlignment.Right;
             _statusLabel.textScale = 0.72f;
@@ -4279,6 +4426,7 @@ namespace TransportStatisticsPlus
         private static void OnAnalystTabClick() { _selectedLineId = 0; _tab = MainTab.Analyst; RequestRefresh(); }
         private static void OnPresetClick() { Settings.Preset = (PresetType)(((int)Settings.Preset + 1) % 3); Settings.Save(); RequestRefresh(); }
         private static void OnFilterClick() { Settings.Filter = (TimeFilter)(((int)Settings.Filter + 1) % 3); Settings.Save(); RequestRefresh(); }
+        private static void OnFareModeClick() { Settings.IncludeDepotUpkeep = !Settings.IncludeDepotUpkeep; Settings.Save(); RequestRefresh(); }
         private static void OnRefreshClick() { RequestRefresh(); }
 
         private static void OnSubLinesClick() { _subTab = AnalystSubTab.Lines; RequestRefresh(); }
@@ -4632,6 +4780,9 @@ namespace TransportStatisticsPlus
             _btnFilter.text = "Time: " + (Settings.Filter == TimeFilter.Day ? Strings.FilterDay : (Settings.Filter == TimeFilter.Night ? Strings.FilterNight : Strings.FilterAll));
             StyleButton(_btnFilter, false);
 
+            _btnFareMode.text = Settings.IncludeDepotUpkeep ? Strings.FareFull : Strings.FareDirect;
+            StyleButton(_btnFareMode, Settings.IncludeDepotUpkeep);
+
 
 
             bool viewChanged =
@@ -4697,179 +4848,6 @@ namespace TransportStatisticsPlus
             _lastRenderedLineId = _selectedLineId;
 
             SyncScrollbarMetrics(savedScroll);
-        }
-
-        private static int MixFingerprint(int hash, int value)
-        {
-            unchecked { return hash * 31 + value; }
-        }
-
-        private static int MixFingerprint(int hash, float value)
-        {
-            return MixFingerprint(hash, value.GetHashCode());
-        }
-
-        private static int MixFingerprint(int hash, string value)
-        {
-            return MixFingerprint(hash, value == null ? 0 : value.GetHashCode());
-        }
-
-        private static int ComputeSnapshotFingerprint(FullSnapshot snap)
-        {
-            int hash = 17;
-            hash = MixFingerprint(hash, snap.CurrentDayIndex);
-            hash = MixFingerprint(hash, (int)Settings.Preset);
-            hash = MixFingerprint(hash, (int)Settings.Filter);
-            hash = MixFingerprint(hash, Settings.UseMph ? 1 : 0);
-            hash = MixFingerprint(hash, Settings.IncludeDepotUpkeep ? 1 : 0);
-
-            for (int i = 0; i < snap.Lines.Count; i++)
-            {
-                LineSnapshot line = snap.Lines[i];
-                hash = MixFingerprint(hash, line.LineId);
-                hash = MixFingerprint(hash, line.Name);
-                hash = MixFingerprint(hash, line.ModeName);
-                hash = MixFingerprint(hash, line.ActiveVehicles);
-                hash = MixFingerprint(hash, line.StopCount);
-                hash = MixFingerprint(hash, line.TotalLengthMeters);
-                hash = MixFingerprint(hash, line.IsRail ? 1 : 0);
-                hash = MixFingerprint(hash, line.Color.GetHashCode());
-                hash = MixFingerprint(hash, line.HasSpeed ? 1 : 0);
-                hash = MixFingerprint(hash, line.AvgSpeedKmh);
-                hash = MixFingerprint(hash, line.HasAllSpeed ? 1 : 0);
-                hash = MixFingerprint(hash, line.AllSpeedKmh);
-                hash = MixFingerprint(hash, line.HasDaySpeed ? 1 : 0);
-                hash = MixFingerprint(hash, line.DaySpeedKmh);
-                hash = MixFingerprint(hash, line.HasNightSpeed ? 1 : 0);
-                hash = MixFingerprint(hash, line.NightSpeedKmh);
-                hash = MixFingerprint(hash, line.HasHeadway ? 1 : 0);
-                hash = MixFingerprint(hash, line.AvgHeadwayMin);
-                hash = MixFingerprint(hash, line.HasAllHeadway ? 1 : 0);
-                hash = MixFingerprint(hash, line.AllHeadwayMin);
-                hash = MixFingerprint(hash, line.HasDayHeadway ? 1 : 0);
-                hash = MixFingerprint(hash, line.DayHeadwayMin);
-                hash = MixFingerprint(hash, line.HasNightHeadway ? 1 : 0);
-                hash = MixFingerprint(hash, line.NightHeadwayMin);
-                hash = MixFingerprint(hash, line.HasBunching ? 1 : 0);
-                hash = MixFingerprint(hash, line.BunchingCV);
-                hash = MixFingerprint(hash, line.WorstBunchingStopNode);
-                hash = MixFingerprint(hash, line.WorstBunchingStopLabel);
-                hash = MixFingerprint(hash, line.WorstBunchingPos.x);
-                hash = MixFingerprint(hash, line.WorstBunchingPos.y);
-                hash = MixFingerprint(hash, line.WorstBunchingPos.z);
-                hash = MixFingerprint(hash, line.HasPeakLoad ? 1 : 0);
-                hash = MixFingerprint(hash, line.PeakLoad);
-                hash = MixFingerprint(hash, line.PeakLegLabel);
-                hash = MixFingerprint(hash, line.HasDayPeakLoad ? 1 : 0);
-                hash = MixFingerprint(hash, line.DayPeakLoad);
-                hash = MixFingerprint(hash, line.HasNightPeakLoad ? 1 : 0);
-                hash = MixFingerprint(hash, line.NightPeakLoad);
-                hash = MixFingerprint(hash, line.WorstPainStopNode);
-                hash = MixFingerprint(hash, line.WorstPainStopLabel);
-                hash = MixFingerprint(hash, line.WorstPainPos.x);
-                hash = MixFingerprint(hash, line.WorstPainPos.y);
-                hash = MixFingerprint(hash, line.WorstPainPos.z);
-                hash = MixFingerprint(hash, line.LeftBehind);
-                hash = MixFingerprint(hash, line.BoredTotal);
-                hash = MixFingerprint(hash, line.HasFarebox ? 1 : 0);
-                hash = MixFingerprint(hash, line.HasFareboxDirect ? 1 : 0);
-                hash = MixFingerprint(hash, line.HasFareboxFull ? 1 : 0);
-                hash = MixFingerprint(hash, line.FareboxPctDirect);
-                hash = MixFingerprint(hash, line.FareboxPctFull);
-                hash = MixFingerprint(hash, line.HasAllFareboxDirect ? 1 : 0);
-                hash = MixFingerprint(hash, line.HasAllFareboxFull ? 1 : 0);
-                hash = MixFingerprint(hash, line.AllFareboxPctDirect);
-                hash = MixFingerprint(hash, line.AllFareboxPctFull);
-                hash = MixFingerprint(hash, line.HasDayFarebox ? 1 : 0);
-                hash = MixFingerprint(hash, line.DayFareboxPctDirect);
-                hash = MixFingerprint(hash, line.HasNightFarebox ? 1 : 0);
-                hash = MixFingerprint(hash, line.NightFareboxPctDirect);
-                hash = MixFingerprint(hash, line.Boardings);
-                hash = MixFingerprint(hash, line.IsWarmedUp ? 1 : 0);
-                hash = MixFingerprint(hash, line.ConsecutiveSurgeDays);
-                hash = MixFingerprint(hash, line.ConsecutiveDropDays);
-                hash = MixFingerprint(hash, line.TrendPct);
-                hash = MixFingerprint(hash, line.TrendPrevAvg);
-                hash = MixFingerprint(hash, line.TrendNowAvg);
-
-                // Leg and stop-level values are only visible in this line's drill-down.
-                if (_selectedLineId == line.LineId)
-                {
-                    for (int j = 0; j < line.Legs.Count; j++)
-                    {
-                        LegSnapshot leg = line.Legs[j];
-                        hash = MixFingerprint(hash, leg.FromLabel);
-                        hash = MixFingerprint(hash, leg.ToLabel);
-                        hash = MixFingerprint(hash, leg.DistanceMeters);
-                        hash = MixFingerprint(hash, leg.HasLoad ? 1 : 0);
-                        hash = MixFingerprint(hash, leg.AvgLoad);
-                        hash = MixFingerprint(hash, leg.PeakLoad);
-                        hash = MixFingerprint(hash, leg.HasSpeed ? 1 : 0);
-                        hash = MixFingerprint(hash, leg.AvgSpeedKmh);
-                    }
-
-                    for (int j = 0; j < line.Stops.Count; j++)
-                    {
-                        StopSnapshot stop = line.Stops[j];
-                        hash = MixFingerprint(hash, stop.StopNodeId);
-                        hash = MixFingerprint(hash, stop.Label);
-                        hash = MixFingerprint(hash, stop.HasHeadway ? 1 : 0);
-                        hash = MixFingerprint(hash, stop.AvgHeadwayMin);
-                        hash = MixFingerprint(hash, stop.Waiting);
-                        hash = MixFingerprint(hash, stop.LeftBehind);
-                        hash = MixFingerprint(hash, stop.Bored);
-                        hash = MixFingerprint(hash, stop.HubTransfers);
-                    }
-
-                    for (int j = 0; j < line.VehicleDots.Count; j++)
-                    {
-                        VehicleDotSnapshot dot = line.VehicleDots[j];
-                        hash = MixFingerprint(hash, dot.VehicleId);
-                        hash = MixFingerprint(hash, dot.NormalizedLoopPos);
-                        hash = MixFingerprint(hash, dot.Pax);
-                        hash = MixFingerprint(hash, dot.MaxPax);
-                        hash = MixFingerprint(hash, dot.IsDepotRun ? 1 : 0);
-                        hash = MixFingerprint(hash, dot.IsStopped ? 1 : 0);
-                        hash = MixFingerprint(hash, dot.Position.x);
-                        hash = MixFingerprint(hash, dot.Position.y);
-                        hash = MixFingerprint(hash, dot.Position.z);
-                    }
-                }
-            }
-
-            if (_tab == MainTab.Analyst && _subTab == AnalystSubTab.Transfers)
-            {
-                for (int i = 0; i < snap.TopTransfers.Count; i++)
-                {
-                    TransferSnapshot transfer = snap.TopTransfers[i];
-                    hash = MixFingerprint(hash, transfer.FromLineId);
-                    hash = MixFingerprint(hash, transfer.ToLineId);
-                    hash = MixFingerprint(hash, transfer.FromName);
-                    hash = MixFingerprint(hash, transfer.ToName);
-                    hash = MixFingerprint(hash, transfer.Count);
-                }
-            }
-            if (_tab == MainTab.Analyst && _subTab == AnalystSubTab.StopPain)
-            {
-                for (int i = 0; i < snap.StopPain.Count; i++)
-                {
-                    StopPainSnapshot pain = snap.StopPain[i];
-                    hash = MixFingerprint(hash, pain.LineId);
-                    hash = MixFingerprint(hash, pain.LineName);
-                    hash = MixFingerprint(hash, pain.StopNodeId);
-                    hash = MixFingerprint(hash, pain.StopLabel);
-                    hash = MixFingerprint(hash, pain.LeftBehind);
-                    hash = MixFingerprint(hash, pain.Bored);
-                    hash = MixFingerprint(hash, pain.Waiting);
-                    hash = MixFingerprint(hash, pain.HasHeadway ? 1 : 0);
-                    hash = MixFingerprint(hash, pain.AvgHeadwayMin);
-                    hash = MixFingerprint(hash, pain.Position.x);
-                    hash = MixFingerprint(hash, pain.Position.y);
-                    hash = MixFingerprint(hash, pain.Position.z);
-                    hash = MixFingerprint(hash, pain.PainScore);
-                }
-            }
-            return hash;
         }
 
         private static void SetBodyHeight(float h)
