@@ -1,0 +1,265 @@
+# Transport Statistics+ translation file (UTF-8, key=value)
+# Copy this file to Translations/<lang>.txt (e.g. Translations/fr.txt) to translate.
+# Keep placeholders like {0}, {1}, {line}, {stop}, {leg}, {load}, {cv}, {hw}, {spd}, {fb}, {fareMode}, {pct}, {prev}, {now} unchanged.
+# Use \n for line breaks. Lines starting with # are comments.
+# Optional display name shown in the Options > Language dropdown:
+language_name=EnglishUS
+
+# --- General & Navigation ---
+mod_description=Read-only line stats, bunching/load heat-maps, transfer counts, and saved rolling history.
+tab_summary=Summary
+tab_stats=Stats
+sub_lines=Lines
+sub_transfers=Transfers
+sub_problem_stops=Problem Stops
+btn_back=Back
+btn_refresh=Refresh
+btn_reset_stats=Reset Stats
+btn_line_info=Line Info
+btn_worst_stop=Worst Stop
+btn_bunching_spot=Bunching Spot
+tip_fallback_btn={0} (Ctrl+Shift+T)\nDrag to move. You can hide this in Options if you use UnifiedUI.
+tip_uui_btn={0} (Ctrl+Shift+T)
+status_ready=Ready
+status_line_detail=Line detail | Day {0}{1}
+status_lines_overview={0} lines | Day {1}{2}
+tip_status_settling=* = Less than 1 game day collected; numbers are still settling.
+tip_status_saved=Saved automatically with your city.
+
+# --- Filters, Presets & Units ---
+filter_all=All
+filter_day=Day
+filter_night=Night
+label_preset=Preset: {0}
+label_time=Time: {0}
+preset_strict=Strict
+preset_balanced=Balanced
+preset_relaxed=Relaxed
+tip_preset_fmt={0} preset\nMax headway: {1:F0} min | Bunching CV: > {2:F2}\nMin road speed: {3} | Min rail speed: {4}\nPeak load warning: >= {5:F0}%
+fare_direct=Direct
+fare_full=+Depots
+unit_kmh=km/h
+unit_mph=mph
+unit_km=km
+unit_m=m
+unit_mi=mi
+unit_ft=ft
+unit_min_short={0:F1}m
+unit_min={0:F1} min
+unit_veh_short=veh
+
+# --- Transit Modes ---
+mode_bus=Bus
+mode_tram=Tram
+mode_metro=Metro
+mode_train=Train
+mode_ferry=Ferry
+mode_air=Air
+mode_mono=Mono
+mode_trolley=Trolley
+mode_cable=Cable
+mode_taxi=Taxi
+mode_blimp=Blimp
+mode_sightseeing_bus=Sightseeing
+mode_evacuation_bus=Evac
+
+# --- Table Columns ---
+col_line=Line
+col_mode=Mode
+col_speed=Speed
+col_headway=Headway
+col_bunching=Bunching
+col_peak_load=Peak Load
+col_left_behind=Left Behind
+col_farebox=Farebox
+col_from_line=From Line
+col_to_line=To Line
+col_transfers=Transfers
+col_stop=Stop
+col_bored=Bored
+col_waiting=Waiting
+
+# --- Tooltips ---
+tip_summary_tab=Short summary of recurring line issues and ridership trends. Click a row to open that line.
+tip_stats_tab=Line metrics, transfer pairs, and problem stops. Click a line to open its load strip.
+tip_time_filter=Switch metrics between All, Day, and Night.
+tip_unit_toggle=Switch displayed speeds and distances between metric and imperial.
+tip_fare_mode=Direct counts vehicle upkeep only. +Depots adds a share of depot/station upkeep for that mode.
+tip_refresh=Refresh now. Data collects passively while simulation is unpaused.
+tip_col_speed=Average stop-to-stop speed, including dwell and traffic waits (ignores depot trips).\nMeasured in sim ticks, so 1x vs 3x does not affect it.
+tip_col_headway=Average in-game minutes between departures at a stop.
+tip_col_bunching=Spacing variance (CV). Needs 2+ active vehicles and 4+ departure gaps.\nUnder 0.35 = even. Over 0.45 = clumping.
+tip_col_peak_load=Average load on the busiest stretch.\nUnder 70% = fine. 70-95% = tight. 95%+ = full.
+tip_col_left_behind=Times a full vehicle left riders waiting at a stop in the last 30 in-game minutes.
+tip_col_farebox=Share of vehicle upkeep covered by ticket fares. Drill-down also shows the figure with depot upkeep included.\nFree Public Transport sets ticket income to 0%. Older values fade out over time.
+tip_strip_legend=Loop from 0% to 100%. Gray = no data yet, Blue <35%, Green 35-70%, Amber 70-95%, Red 95%+.\nDots show live vehicles (amber = boarding, red = full). Click a dot to jump to it.
+tip_transfers=Riders who get off one line and board another within 3 sim minutes and 450 m.
+tip_stop_pain=Stops with left-behind events or riders close to giving up (wait counter >= 230/255).\nStops sharing the same curb share nearby waiting counts.
+tip_warmup_speed=Waiting for at least 3 completed stop-to-stop legs (depot trips excluded).
+tip_warmup_headway=Waiting for at least 2 departures at a stop on this line.
+tip_warmup_bunching=Needs 2+ active vehicles and at least 4 departure gaps.
+tip_single_vehicle_bunching=Only 1 vehicle on this line, so it can't bunch.
+tip_busiest_stretch=Busiest stretch: {0}\n{1}
+tip_col_line_click=Click a row to open its load strip.
+tip_col_mode=Transit mode.
+tip_line_row_click=Click to open line details.
+tip_mode_cell=Active vehicles: {0} | Stops: {1}
+tip_origin_line=Origin line
+tip_dest_line=Destination line
+tip_stop_row_jump_header=Click a row to jump to the stop.
+tip_stop_row_jump=Click to jump to stop.
+tip_stop_col_bored=Riders near giving up on waiting (wait counter >= 230/255).
+tip_stop_col_waiting=Waiting riders near this stop.
+tip_stop_col_bored_short=Riders close to giving up on waiting.
+tip_btn_back=Back to list.
+tip_btn_line_info=Open the built-in line info window.
+tip_btn_worst_stop=Jump to the stop with the most left-behind / bored riders.
+tip_btn_bunching_spot=Jump to the stop with the most uneven departure gaps.
+tip_stop_index_jump=Click to jump to stop #{0}
+tip_seg_fmt={0} → {1}\nDistance: {2}\nLoad: {3}  |  Peak: {4}\nSpeed: {5}
+tip_tick_fmt={0}\nWait (Headway): {1}  |  Waiting: {2}\nLeft Behind: {3}  |  Bored: {4}
+tip_vehicle_fmt=Vehicle #{0} ({1})\nPassengers: {2} / {3}\nClick to jump to it.
+tip_transfers_window=Riders switching lines within 3 sim min and 450 m.
+
+# --- Summary View & Badges ---
+summary_hint=Hover a row for numbers, click to open that line.
+summary_empty=Still collecting data.\nNotes show up once an issue repeats across a couple of checks (about a minute at 1x).
+badge_full=FULL
+badge_packed=PACKED
+badge_bunching=BUNCHING
+badge_slow=SLOW
+badge_long_wait=LONG WAIT
+badge_up=UP
+badge_down=DOWN
+badge_high_rev=HIGH REV
+badge_low_rev=LOW REV
+badge_steady=STEADY
+fallback_busiest_stop=its busiest stop
+fallback_peak_stretch=peak stretch
+fallback_mid_route=mid-route
+fallback_its_stops=its stops
+fallback_its_corridor=its corridor
+tip_note_full={0} left-behind events (last 30 sim min), {1} bored riders on {2}. Seen across {3} checks.
+tip_note_packed=Peak stretch avg: {0:F0}% (limit {1:F0}%, {2} samples, {3} checks).
+tip_note_bunching=Bunching CV {0:F2} near {1} (limit {2:F2}, {3} checks).
+tip_note_slow=Avg speed {0} (minimum {1}, {2} checks).
+tip_note_long_wait=Avg headway {0:F1} min (max {1:F0} min, {2} checks).
+tip_note_up=+{0:F0}% daily ridership for {1} consecutive days.
+tip_note_down={0:F0}% ridership dip for {1} consecutive days.
+tip_note_high_rev={0:F0}% farebox recovery ({1}).
+tip_note_low_rev={0:F0}% farebox recovery ({1}). Common on quieter feeders.
+tip_note_steady={0:F1} min headway, {1} speed, CV {2}.
+tip_warming_up=warming up
+
+# --- Stats Sub-tabs & Line Drill-Down ---
+empty_lines=No finished lines yet.
+empty_transfers=No transfers recorded yet.\nThey show up as riders get off one line and board another nearby.
+empty_problem_stops=No problem stops yet. Nobody has been left behind or waited too long.
+strip_title=Route Load & Vehicles
+legend_load=Load:
+legend_no_data=No data
+legend_vehicles=Vehicles:
+legend_moving=Moving
+legend_boarding=Boarding
+legend_full=Full
+cmp_title=Day vs. Night
+cmp_col_metric=Metric
+cmp_row_speed=Speed
+cmp_row_headway=Headway
+cmp_row_peak_load=Peak Load
+cmp_row_farebox=Farebox
+cmp_collecting=— (collecting)
+cmp_collecting_short=collecting
+cmp_warming_up=warming up
+cmp_no_data=no data
+cmp_busiest_stretch_pct={0}% busiest stretch
+cmp_with_depots={0}  (w/ depots: {1})
+stops_heading=Stops
+stop_label_fallback=Stop #{0}
+line_label_fallback=Line #{0}
+lbl_headway=Headway: {0}
+lbl_waiting=Waiting: {0}
+lbl_left_behind=Left behind: {0}
+lbl_bored=Bored: {0}
+lbl_transfers=Transfers: {0}
+transfers_none=No transfers recorded yet.
+transfers_none_filter=No transfers in this time filter yet.
+transfers_to=Transfers to:
+transfers_more_lines=(+{0} more lines)
+vehicle_boarding=Boarding
+vehicle_moving=Moving
+
+# --- Options Menu ---
+opt_group_display=Display & Controls
+opt_language=Language (reopen Options to update these labels)
+opt_language_auto=Auto (Game language)
+opt_sensitivity=Sensitivity
+opt_use_mph=Use imperial units (mph / ft / mi)
+opt_show_fallback=Show floating TS+ button (when UnifiedUI isn't active)
+opt_verbose_log=Verbose logging (output_log.txt)
+opt_group_actions=Actions
+opt_toggle_window=Toggle window (Ctrl+Shift+T)
+opt_reset_stats=Reset stats
+opt_reset_confirm=Click again to confirm reset (or Shift+click)
+opt_group_save=Save Data
+opt_save_readout=Saved size: {0} bytes | Restored lines: {1}
+opt_save_note=Reset/erase changes are written to your city file the next time you save.
+opt_erase_saved=Erase saved stats
+opt_erase_confirm=Click again to confirm erase (or Shift+click)
+
+# --- Summary Quote Pools (keep {line}, {stop}, {leg}, {load}, {cv}, {hw}, {spd}, {fb}, {fareMode}, {pct}, {prev}, {now} intact) ---
+quote_left_behind_0={line} left riders waiting at {stop} after filling up.
+quote_left_behind_1=A full {line} pulled out of {stop} while riders were still waiting.
+quote_left_behind_2={line} ran out of room at {stop}, leaving people on the platform.
+quote_left_behind_3=Full vehicle on {line} at {stop}; some waiting riders couldn't board.
+quote_left_behind_4=Riders were left behind by {line} at {stop}.
+
+quote_crowd_0={line} is averaging {load}% full along {leg}.
+quote_crowd_1={leg} on {line} is sitting near {load}% load.
+quote_crowd_2={line} is packed past {leg} ({load}% average). Very little margin left.
+quote_crowd_3=Heavy crowding on {line} between {leg} ({load}% avg).
+quote_crowd_4={line} runs around {load}% capacity on its busiest stretch ({leg}).
+
+quote_bunch_0={line} vehicles are bunching around {stop} (CV {cv}).
+quote_bunch_1=Uneven spacing on {line} near {stop} (CV {cv}). Arrivals are clumping up.
+quote_bunch_2=Departure gaps on {line} broke down near {stop} (CV {cv}).
+quote_bunch_3={line} is running in convoys past {stop} (CV {cv}).
+quote_bunch_4=Two-at-a-time arrivals showing up on {line} around {stop} (CV {cv}).
+
+quote_headway_0={line} averages {hw} min between departures at {stop}.
+quote_headway_1=Waits on {line} are running around {hw} min near {stop}.
+quote_headway_2={line} comes through {stop} roughly every {hw} min.
+quote_headway_3=Average gap on {line} has stretched to {hw} min.
+quote_headway_4=Long gaps on {line}: about {hw} min between vehicles.
+
+quote_slow_0={line} is only averaging {spd} stop-to-stop.
+quote_slow_1=End-to-end speed on {line} sits at {spd}.
+quote_slow_2={line} moves at {spd} on average, stops and signals included.
+quote_slow_3=Slow going on {line}: {spd} average.
+quote_slow_4={line} is dragging along at roughly {spd}.
+
+quote_praise_0={line} is steady at {hw} min headways and {spd} past {stop}.
+quote_praise_1={line} looks consistent: {hw} min gaps, even spacing, {spd} avg.
+quote_praise_2=Reliable service on {line} ({hw} min avg, {spd}).
+quote_praise_3={line} is holding even spacing and {spd} average speed.
+quote_praise_4=No issues on {line}: {hw} min waits and {spd} overall.
+
+quote_fiscal_good_0={line} covers about {fb}% of its {fareMode} upkeep from fares.
+quote_fiscal_good_1=Ticket income on {line} hits {fb}% of {fareMode} costs.
+quote_fiscal_good_2={line} sits at {fb}% farebox recovery ({fareMode}).
+quote_fiscal_good_3=Strong cost recovery on {line}: {fb}% ({fareMode}).
+
+quote_fiscal_low_0={line} covers {fb}% of its {fareMode} upkeep from fares.
+quote_fiscal_low_1=Farebox recovery on {line} is down at {fb}% ({fareMode}).
+quote_fiscal_low_2={line} runs mostly on subsidy ({fb}% covered, {fareMode}).
+quote_fiscal_low_3=Fares cover only {fb}% of {line}'s {fareMode} costs.
+
+quote_surge_0={line} ridership is up {pct}% over recent days ({prev} to {now}/day).
+quote_surge_1=Daily boardings on {line} climbed {pct}%, from {prev} to {now}.
+quote_surge_2=Noticeable increase on {line}: {now}/day vs. {prev}/day earlier (+{pct}%).
+quote_surge_3={line} has held a {pct}% ridership jump over several days.
+
+quote_drop_0={line} ridership is down {pct}% from its earlier baseline ({prev} to {now}/day).
+quote_drop_1=Boardings on {line} dropped {pct}%, from {prev} to {now}/day.
+quote_drop_2={line} has carried {pct}% fewer riders over the last few days.
+quote_drop_3=Downward trend on {line}: {prev}/day down to {now}/day ({pct}%).
