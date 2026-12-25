@@ -13,8 +13,8 @@ namespace TransportStatisticsPlus
     // =========================================================================
     public static class Strings
     {
-        public const string ModName = "Transport Statistics+";
-        public const string ModVersion = "v0.1.7";
+public const string ModName = "Transport Statistics+";
+        public const string ModVersion = "v0.1.8";
         public const string ModDescription = "Read-only line stats, bunching/load heat-maps, transfer counts, and saved rolling history.";
 
         public const string TabMayor = "Summary";
@@ -25,6 +25,9 @@ namespace TransportStatisticsPlus
         public const string BtnBack = "Back";
         public const string BtnRefresh = "Refresh";
         public const string BtnResetStats = "Reset Stats";
+        public const string BtnResetStatsConfirm = "Click again to confirm reset (or Shift+click)";
+        public const string BtnEraseStats = "Erase saved stats";
+        public const string BtnEraseStatsConfirm = "Click again to confirm erase (or Shift+click)";
 
         public const string FilterAll = "All";
         public const string FilterDay = "Day";
@@ -36,9 +39,6 @@ namespace TransportStatisticsPlus
 
         public const string UnitKmh = "km/h";
         public const string UnitMph = "mph";
-
-        public const string FareDirect = "Direct";
-        public const string FareFull = "+Depots";
 
         // Column headers
         public const string ColLine = "Line";
@@ -60,12 +60,6 @@ namespace TransportStatisticsPlus
         public const string TipTimeFilter =
             "Switch metrics between All, Day, and Night.";
 
-        public const string TipUnitToggle =
-            "Switch displayed speeds and distances between metric and imperial.";
-
-        public const string TipFareMode =
-            "Direct counts vehicle upkeep only. +Depots adds a share of depot/station upkeep for that mode.";
-
         public const string TipRefresh =
             "Refresh now. Data collects passively while simulation is unpaused.";
 
@@ -77,31 +71,43 @@ namespace TransportStatisticsPlus
         public const string TipColHeadway =
             "Average in-game minutes between departures at a stop.";
 
-        public const string TipColBunching =
-            "Spacing variance (CV). Needs 2+ active vehicles and 4+ departure gaps.\n" +
-            "Under 0.35 = even. Over 0.45 = clumping.";
+        public static string BunchingTooltip()
+        {
+            PresetThresholds t = PresetThresholds.Get(Settings.Preset);
+            return string.Format(
+                "Spacing variance (CV). Needs 2+ active vehicles and 4+ departure gaps.\n" +
+                "{0} alert threshold: > {1:F2}.",
+                t.Name, t.MaxBunchingCV);
+        }
 
-        public const string TipColPeakLoad =
-            "Average load on the busiest stretch.\n" +
-            "Under 70% = fine. 70-95% = tight. 95%+ = full.";
+        public static string PeakLoadTooltip()
+        {
+            PresetThresholds t = PresetThresholds.Get(Settings.Preset);
+            return string.Format(
+                "Average load on the busiest stretch.\n" +
+                "Colors: <70% green, 70-95% amber, 95%+ red ({0} alert: >= {1:F0}%).",
+                t.Name, t.PeakLoadWarn * 100f);
+        }
 
         public const string TipColLeftBehind =
-            "Times a full vehicle left riders waiting at a stop in the last 30 in-game minutes.";
+            "Times a full vehicle left riders waiting at a stop in the last 30 in-game minutes.\n" +
+            "At shared curbs, riders waiting for another line can trigger this (waiting counts update every ~2 sim seconds).";
 
         public const string TipColFarebox =
-            "Share of vehicle upkeep covered by ticket fares. Drill-down also shows the figure with depot upkeep included.\n" +
-            "Free Public Transport sets ticket income to 0%. Older values fade out over time.";
+            "Share of vehicle upkeep covered by ticket fares. Drill-down also shows \"w/ infra\" (vehicles + dispatching depots + linked stations).\n" +
+            "Shared intercity hubs charge full station upkeep to calling player lines. Free Public Transport sets ticket income to 0%; older values fade over time.";
 
         public const string TipStripLegend =
             "Loop from 0% to 100%. Gray = no data yet, Blue <35%, Green 35-70%, Amber 70-95%, Red 95%+.\n" +
             "Dots show live vehicles (amber = boarding, red = full). Click a dot to jump to it.";
 
         public const string TipTransfers =
-            "Riders who get off one line and board another within 3 sim minutes and 450 m.";
+            "Riders who get off one line and board another within 3 sim minutes and 450 m.\n" +
+            "Day/Night bucketing uses the boarding time on the connecting line.";
 
         public const string TipStopPain =
             "Stops with left-behind events or riders close to giving up (wait counter >= 230/255).\n" +
-            "Stops sharing the same curb share nearby waiting counts.";
+            "At shared curbs, riders waiting for another line can trigger a left-behind count (waiting counts update every ~2 sim seconds).";
 
         public const string TipWarmupSpeed = "Waiting for at least 3 completed stop-to-stop legs (depot trips excluded).";
         public const string TipWarmupHeadway = "Waiting for at least 2 departures at a stop on this line.";
@@ -164,18 +170,18 @@ namespace TransportStatisticsPlus
 
         public static readonly string[] FiscalGoodLines = new string[]
         {
-            "{line} covers about {fb}% of its {fareMode} upkeep from fares.",
-            "Ticket income on {line} hits {fb}% of {fareMode} costs.",
-            "{line} sits at {fb}% farebox recovery ({fareMode}).",
-            "Strong cost recovery on {line}: {fb}% ({fareMode})."
+            "{line} covers about {fb}% of its vehicle upkeep from fares.",
+            "Ticket income on {line} hits {fb}% of vehicle costs.",
+            "{line} sits at {fb}% farebox recovery (vehicles).",
+            "Strong cost recovery on {line}: {fb}% (vehicles)."
         };
 
         public static readonly string[] FiscalLowLines = new string[]
         {
-            "{line} covers {fb}% of its {fareMode} upkeep from fares.",
-            "Farebox recovery on {line} is down at {fb}% ({fareMode}).",
-            "{line} runs mostly on subsidy ({fb}% covered, {fareMode}).",
-            "Fares cover only {fb}% of {line}'s {fareMode} costs."
+            "{line} covers {fb}% of its vehicle upkeep from fares.",
+            "Farebox recovery on {line} is down at {fb}% (vehicles).",
+            "{line} runs mostly on subsidy ({fb}% of vehicle costs).",
+            "Fares cover only {fb}% of {line}'s vehicle costs."
         };
 
         public static readonly string[] SurgeLines = new string[]
@@ -214,9 +220,9 @@ namespace TransportStatisticsPlus
         {
             if (Settings.UseMph)
             {
-                return (kmh * 0.621371f).ToString("F1") + " mph";
+                return (kmh * 0.621371f).ToString("F1") + " " + UnitMph;
             }
-            return kmh.ToString("F1") + " km/h";
+            return kmh.ToString("F1") + " " + UnitKmh;
         }
 
         public static string FormatDistance(float meters)
@@ -323,7 +329,6 @@ namespace TransportStatisticsPlus
         public static PresetType Preset = PresetType.Balanced;
         public static TimeFilter Filter = TimeFilter.All;
         public static bool UseMph = false;
-        public static bool IncludeDepotUpkeep = false;
         public static bool ShowFallbackButton = true;
         public static bool VerboseLog = false;
 
@@ -368,7 +373,6 @@ namespace TransportStatisticsPlus
                     if (k == "Preset" && int.TryParse(v, out iv) && iv >= 0 && iv <= 2) Preset = (PresetType)iv;
                     else if (k == "Filter" && int.TryParse(v, out iv) && iv >= 0 && iv <= 2) Filter = (TimeFilter)iv;
                     else if (k == "UseMph" && bool.TryParse(v, out bv)) UseMph = bv;
-                    else if (k == "IncludeDepotUpkeep" && bool.TryParse(v, out bv)) IncludeDepotUpkeep = bv;
                     else if (k == "ShowFallbackButton" && bool.TryParse(v, out bv)) ShowFallbackButton = bv;
                     else if (k == "VerboseLog" && bool.TryParse(v, out bv)) VerboseLog = bv;
                     else if (k == "FallbackBtnX" && float.TryParse(v, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out fv)) { FallbackBtnX = fv; HasFallbackPos = true; }
@@ -398,7 +402,6 @@ namespace TransportStatisticsPlus
                 sb.AppendLine("Preset=" + (int)Preset);
                 sb.AppendLine("Filter=" + (int)Filter);
                 sb.AppendLine("UseMph=" + UseMph);
-                sb.AppendLine("IncludeDepotUpkeep=" + IncludeDepotUpkeep);
                 sb.AppendLine("ShowFallbackButton=" + ShowFallbackButton);
                 sb.AppendLine("VerboseLog=" + VerboseLog);
                 if (HasFallbackPos)
@@ -436,6 +439,56 @@ namespace TransportStatisticsPlus
     // =========================================================================
     public class ModInfo : IUserMod
     {
+        private sealed class ConfirmResetTimer : MonoBehaviour
+        {
+            private UIButton _button;
+            private string _idleText;
+            private float _deadline = -1f;
+            private Action _onExpire;
+
+            public void Init(UIButton button, string idleText, Action onExpire)
+            {
+                _button = button;
+                _idleText = idleText;
+                _onExpire = onExpire;
+                enabled = false;
+            }
+
+            public void Arm(float seconds, string confirmText)
+            {
+                _deadline = Time.realtimeSinceStartup + seconds;
+                if (_button != null) _button.text = confirmText;
+                enabled = true;
+            }
+
+            public void Disarm()
+            {
+                _deadline = -1f;
+                if (_button != null) _button.text = _idleText;
+                enabled = false;
+            }
+
+            private void Update()
+            {
+                if (_deadline >= 0f && Time.realtimeSinceStartup >= _deadline)
+                {
+                    Disarm();
+                    if (_onExpire != null) _onExpire();
+                }
+            }
+
+            private void OnDisable()
+            {
+                if (_deadline >= 0f)
+                {
+                    _deadline = -1f;
+                    if (_button != null) _button.text = _idleText;
+                    if (_onExpire != null) _onExpire();
+                }
+                enabled = false;
+            }
+        }
+
         public string Name
         {
             get { return Strings.ModName + " " + Strings.ModVersion; }
@@ -452,8 +505,13 @@ namespace TransportStatisticsPlus
             UIHelperBase g = helper.AddGroup("Display & Controls");
             g.AddDropdown("Sensitivity", new string[] { Strings.PresetUrbanist, Strings.PresetBalanced, Strings.PresetRelaxed }, (int)Settings.Preset, delegate(int idx)
             {
-                if (idx >= 0 && idx <= 2) Settings.Preset = (PresetType)idx;
-                Settings.Save();
+                if (idx >= 0 && idx <= 2)
+                {
+                    bool changed = (PresetType)idx != Settings.Preset;
+                    Settings.Preset = (PresetType)idx;
+                    Settings.Save();
+                    if (changed) StatsCollector.ResetStreaks();
+                }
                 StatsWindowUI.RequestRefresh();
             });
             g.AddCheckbox("Use imperial units (mph / ft / mi)", Settings.UseMph, delegate(bool v)
@@ -475,6 +533,7 @@ namespace TransportStatisticsPlus
             });
 
             UIHelperBase a = helper.AddGroup("Actions");
+            UIComponent actionsPanel = (a is UIHelper) ? (((UIHelper)a).self as UIComponent) : null;
             a.AddButton("Toggle window (Ctrl+Shift+T)", delegate()
             {
                 StatsWindowUI.ToggleWindow();
@@ -482,23 +541,50 @@ namespace TransportStatisticsPlus
 
             UILabel saveInfoLabel = null;
             float resetArmUntil = -1f;
+            ConfirmResetTimer resetTimer = null;
             UIButton resetBtn = null;
-            resetBtn = a.AddButton("Reset stats", delegate()
+            resetBtn = a.AddButton(Strings.BtnResetStats, delegate()
             {
                 bool shiftHeld = Input.GetKey(KeyCode.LeftShift) || Input.GetKey(KeyCode.RightShift);
                 if (!shiftHeld && Time.realtimeSinceStartup > resetArmUntil)
                 {
                     resetArmUntil = Time.realtimeSinceStartup + 4f;
-                    if (resetBtn != null) resetBtn.text = "Click again to confirm reset (or Shift+click)";
+                    if (resetTimer != null) resetTimer.Arm(4f, Strings.BtnResetStatsConfirm);
+                    else if (resetBtn != null) resetBtn.text = Strings.BtnResetStatsConfirm;
                     return;
                 }
                 resetArmUntil = -1f;
-                if (resetBtn != null) resetBtn.text = "Reset stats";
+                if (resetTimer != null) resetTimer.Disarm();
+                else if (resetBtn != null) resetBtn.text = Strings.BtnResetStats;
                 StatsCollector.ClearStagedSaveData();
                 StatsCollector.ResetAll();
                 if (saveInfoLabel != null) saveInfoLabel.text = FormatSaveReadout();
                 if (StatsWindowUI.IsVisible) StatsWindowUI.RequestRefresh();
             }) as UIButton;
+            if (resetBtn != null)
+            {
+                resetTimer = resetBtn.gameObject.AddComponent<ConfirmResetTimer>();
+                resetTimer.Init(resetBtn, Strings.BtnResetStats, delegate() { resetArmUntil = -1f; });
+                resetBtn.eventVisibilityChanged += delegate(UIComponent c, bool vis)
+                {
+                    if (!vis)
+                    {
+                        resetArmUntil = -1f;
+                        if (resetTimer != null) resetTimer.Disarm();
+                    }
+                };
+            }
+            if (actionsPanel != null)
+            {
+                actionsPanel.eventVisibilityChanged += delegate(UIComponent c, bool vis)
+                {
+                    if (!vis)
+                    {
+                        resetArmUntil = -1f;
+                        if (resetTimer != null) resetTimer.Disarm();
+                    }
+                };
+            }
 
             UIHelperBase s = helper.AddGroup("Save Data");
             UIComponent savePanel = (s is UIHelper) ? (((UIHelper)s).self as UIComponent) : null;
@@ -509,28 +595,64 @@ namespace TransportStatisticsPlus
                 saveInfoLabel.textColor = new Color32(200, 210, 220, 255);
                 saveInfoLabel.autoSize = true;
                 saveInfoLabel.text = FormatSaveReadout();
+                savePanel.eventVisibilityChanged += delegate(UIComponent c, bool vis)
+                {
+                    if (vis && saveInfoLabel != null) saveInfoLabel.text = FormatSaveReadout();
+                };
             }
 
             float eraseArmUntil = -1f;
+            ConfirmResetTimer eraseTimer = null;
             UIButton eraseBtn = null;
-            eraseBtn = s.AddButton("Erase saved stats", delegate()
+            eraseBtn = s.AddButton(Strings.BtnEraseStats, delegate()
             {
                 bool shiftHeld = Input.GetKey(KeyCode.LeftShift) || Input.GetKey(KeyCode.RightShift);
                 if (!shiftHeld && Time.realtimeSinceStartup > eraseArmUntil)
                 {
                     eraseArmUntil = Time.realtimeSinceStartup + 4f;
-                    if (eraseBtn != null) eraseBtn.text = "Click again to confirm erase (or Shift+click)";
+                    if (eraseTimer != null) eraseTimer.Arm(4f, Strings.BtnEraseStatsConfirm);
+                    else if (eraseBtn != null) eraseBtn.text = Strings.BtnEraseStatsConfirm;
                     return;
                 }
                 eraseArmUntil = -1f;
-                if (eraseBtn != null) eraseBtn.text = "Erase saved stats";
-                StatsSerializableData.EraseSavedData();
+                if (eraseTimer != null) eraseTimer.Disarm();
+                else if (eraseBtn != null) eraseBtn.text = Strings.BtnEraseStats;
+                bool erased = StatsSerializableData.EraseSavedData();
+                if (!erased)
+                {
+                    if (saveInfoLabel != null) saveInfoLabel.text = "No active city loaded (nothing erased).";
+                    return;
+                }
                 StatsCollector.ClearStagedSaveData();
                 StatsCollector.ResetAll();
                 StatsCollector.LastSaveBytes = 0;
                 if (saveInfoLabel != null) saveInfoLabel.text = FormatSaveReadout();
                 if (StatsWindowUI.IsVisible) StatsWindowUI.RequestRefresh();
             }) as UIButton;
+            if (eraseBtn != null)
+            {
+                eraseTimer = eraseBtn.gameObject.AddComponent<ConfirmResetTimer>();
+                eraseTimer.Init(eraseBtn, Strings.BtnEraseStats, delegate() { eraseArmUntil = -1f; });
+                eraseBtn.eventVisibilityChanged += delegate(UIComponent c, bool vis)
+                {
+                    if (!vis)
+                    {
+                        eraseArmUntil = -1f;
+                        if (eraseTimer != null) eraseTimer.Disarm();
+                    }
+                };
+            }
+            if (savePanel != null)
+            {
+                savePanel.eventVisibilityChanged += delegate(UIComponent c, bool vis)
+                {
+                    if (!vis)
+                    {
+                        eraseArmUntil = -1f;
+                        if (eraseTimer != null) eraseTimer.Disarm();
+                    }
+                };
+            }
         }
 
         private static string FormatSaveReadout()
@@ -565,9 +687,8 @@ namespace TransportStatisticsPlus
             StatsCollector.ResetAll();
             int restored = StatsCollector.ApplyStagedSaveData();
             Threading.ResetTimers();
-            StatsWindowUI.Create();
             UUIBridge.TryRegister();
-            StatsWindowUI.UpdateFallbackButtonVisibility();
+            StatsWindowUI.Create();
             Debug.Log("[TransportStatisticsPlus] Loaded " + Strings.ModVersion +
                       ". Restored lines: " + restored +
                       ", UUI registered: " + UUIBridge.IsRegistered + " (Ctrl+Shift+T)");
@@ -593,6 +714,12 @@ namespace TransportStatisticsPlus
         {
             base.OnCreated(serializableData);
             _serializableDataManager = serializableData;
+        }
+
+        public override void OnReleased()
+        {
+            base.OnReleased();
+            _serializableDataManager = null;
         }
 
         public static bool EraseSavedData()
@@ -891,15 +1018,15 @@ namespace TransportStatisticsPlus
 
     public class TransferStatData
     {
-        public int All;
-        public int Day;
-        public int Night;
+        public float All;
+        public float Day;
+        public float Night;
 
         public void Add(bool isNight)
         {
-            All++;
-            if (isNight) Night++;
-            else Day++;
+            if (isNight) Night += 1f;
+            else Day += 1f;
+            All = Day + Night;
         }
     }
 
@@ -931,9 +1058,9 @@ namespace TransportStatisticsPlus
         public int BoredNight = 0;
 
         public int CurrentWaiting = 0;
-        public int HubTransfersAll = 0;
-        public int HubTransfersDay = 0;
-        public int HubTransfersNight = 0;
+        public float HubTransfersAll = 0f;
+        public float HubTransfersDay = 0f;
+        public float HubTransfersNight = 0f;
         public Dictionary<ushort, TransferStatData> TransfersToLine = new Dictionary<ushort, TransferStatData>();
     }
 
@@ -948,9 +1075,6 @@ namespace TransportStatisticsPlus
         public float AvgDistanceMeters;
         public int DistanceSamples;
 
-        public RollingFloat SpeedKmhAll = new RollingFloat(12);
-        public RollingFloat SpeedKmhDay = new RollingFloat(10);
-        public RollingFloat SpeedKmhNight = new RollingFloat(10);
         public RollingFloat TravelDistanceAll = new RollingFloat(12);
         public RollingFloat TravelDistanceDay = new RollingFloat(10);
         public RollingFloat TravelDistanceNight = new RollingFloat(10);
@@ -1081,9 +1205,9 @@ namespace TransportStatisticsPlus
                 s.BoredAll = 0;
                 s.BoredDay = 0;
                 s.BoredNight = 0;
-                s.HubTransfersAll = 0;
-                s.HubTransfersDay = 0;
-                s.HubTransfersNight = 0;
+                s.HubTransfersAll = 0f;
+                s.HubTransfersDay = 0f;
+                s.HubTransfersNight = 0f;
                 s.TransfersToLine.Clear();
             }
             for (int i = 0; i < Legs.Count; i++)
@@ -1091,9 +1215,6 @@ namespace TransportStatisticsPlus
                 LegStatData l = Legs[i];
                 l.AvgDistanceMeters = l.EstDistanceMeters;
                 l.DistanceSamples = 0;
-                l.SpeedKmhAll.Clear();
-                l.SpeedKmhDay.Clear();
-                l.SpeedKmhNight.Clear();
                 l.TravelDistanceAll.Clear();
                 l.TravelDistanceDay.Clear();
                 l.TravelDistanceNight.Clear();
@@ -1207,6 +1328,8 @@ namespace TransportStatisticsPlus
 
         public bool HasPeakLoad;
         public float PeakLoad;
+        public bool HasAllPeakLoad;
+        public float AllPeakLoad;
         public float DayPeakLoad;
         public bool HasDayPeakLoad;
         public float NightPeakLoad;
@@ -1221,17 +1344,19 @@ namespace TransportStatisticsPlus
 
         public bool HasFarebox;
         public bool HasFareboxDirect;
-        public bool HasFareboxFull;
         public float FareboxPctDirect;
-        public float FareboxPctFull;
         public bool HasAllFareboxDirect;
         public bool HasAllFareboxFull;
         public float AllFareboxPctDirect;
         public float AllFareboxPctFull;
         public float DayFareboxPctDirect;
+        public float DayFareboxPctFull;
         public float NightFareboxPctDirect;
+        public float NightFareboxPctFull;
         public bool HasDayFarebox;
+        public bool HasDayFareboxFull;
         public bool HasNightFarebox;
+        public bool HasNightFareboxFull;
 
         public int Boardings;
         public int ConsecutiveSurgeDays;
@@ -1242,15 +1367,18 @@ namespace TransportStatisticsPlus
 
         public string FirstStopLabel;
         public int CompletedLegs;
+        public int CompletedLegsAll;
         public int TotalHeadwayGaps;
+        public int TotalHeadwayGapsAll;
         public int PeakLegLoadSamples;
         public bool HasLowDaySample;
         public bool IsLowSampleFareboxDirect;
-        public bool IsLowSampleFareboxFull;
         public bool IsLowSampleAllFareboxDirect;
         public bool IsLowSampleAllFareboxFull;
         public bool IsLowSampleDayFarebox;
+        public bool IsLowSampleDayFareboxFull;
         public bool IsLowSampleNightFarebox;
+        public bool IsLowSampleNightFareboxFull;
         public int StreakOverflow;
         public int StreakCrowded;
         public int StreakBunching;
@@ -1305,22 +1433,41 @@ namespace TransportStatisticsPlus
         private static Dictionary<ushort, LineTrackData> _lines = new Dictionary<ushort, LineTrackData>();
         private static Dictionary<ushort, VehicleTrackState> _vehicles = new Dictionary<ushort, VehicleTrackState>();
         private static Dictionary<uint, AlightRecord> _lastAlights = new Dictionary<uint, AlightRecord>();
-        private static Dictionary<LinePairKey, TransferStatData> _transfers = new Dictionary<LinePairKey, TransferStatData>();
-        private static Dictionary<ItemClass.SubService, double> _depotBaseMaintCentsPerWeek = new Dictionary<ItemClass.SubService, double>();
+        private struct TransferTotals
+        {
+            public float Day;
+            public float Night;
+        }
+
+        private static Dictionary<ushort, double> _depotMaintByBuilding = new Dictionary<ushort, double>();
+        private static Dictionary<ushort, ItemClass.SubService> _depotSubByBuilding = new Dictionary<ushort, ItemClass.SubService>();
+        private static Dictionary<ushort, Dictionary<int, double>> _stationMaintByRootSub =
+            new Dictionary<ushort, Dictionary<int, double>>();
+        private static Dictionary<ushort, List<ushort>> _stationLinesByRoot = new Dictionary<ushort, List<ushort>>();
+        private static Dictionary<ushort, int> _tempDepotTotalVeh = new Dictionary<ushort, int>();
+        private static Dictionary<uint, int> _tempDepotLineVeh = new Dictionary<uint, int>();
+        private static Dictionary<ushort, double> _tempInfraCentsByLine = new Dictionary<ushort, double>();
+        private static List<ushort> _tempStationRoots = new List<ushort>();
+        private static HashSet<ushort> _tempStationMatchedLines = new HashSet<ushort>();
+        private static int _lastInfraLinkSig = 0;
+        private static bool _infraLinksDirty = true;
+        private static bool _hasScannedDepots = false;
+        private static bool _loggedMissingSourceDepot = false;
         private static HashSet<ushort> _flaggedBoredInstances = new HashSet<ushort>();
         private static HashSet<ushort> _tempStillBored = new HashSet<ushort>();
         private static HashSet<uint> _tempPaxScratch = new HashSet<uint>();
         private static HashSet<ushort> _tempAliveLines = new HashSet<ushort>();
-        private static Dictionary<ItemClass.SubService, int> _tempTotalVehByMode = new Dictionary<ItemClass.SubService, int>();
-        private static Dictionary<ItemClass.SubService, int> _tempLineCountByMode = new Dictionary<ItemClass.SubService, int>();
         private static List<ushort> _tempDeadKeys = new List<ushort>();
         private static List<uint> _tempDeadCitizens = new List<uint>();
-        private static List<LinePairKey> _tempDeadTransfers = new List<LinePairKey>();
+        private static Dictionary<LinePairKey, TransferTotals> _tempTransferTotals = new Dictionary<LinePairKey, TransferTotals>();
+        private static HashSet<ushort> _tempSavedLineIds = new HashSet<ushort>();
+        private const float StopGridCellSize = 40f;
         private static Dictionary<long, List<StopStatData>> _stopGrid = new Dictionary<long, List<StopStatData>>();
         private static List<List<StopStatData>> _stopGridPool = new List<List<StopStatData>>();
+        private static bool _stopGridDirty = true;
+        private static readonly List<StopStatData>[] _tempNearBuckets = new List<StopStatData>[9];
         private static List<StopStatData> _tempCoLocatedStops = new List<StopStatData>();
         private static List<float> _tempLegStarts = new List<float>();
-        private const float StopGridCellSize = 40f;
 
         public const string SaveDataKey = "TransportStatisticsPlus_v1";
         private const uint SaveMagic = 0x54535031u; // "TSP1"
@@ -1336,7 +1483,6 @@ namespace TransportStatisticsPlus
         private static byte[] _stagedSaveData = null;
         private static readonly List<float> _tmpF1 = new List<float>(16);
         private static readonly List<float> _tmpF2 = new List<float>(16);
-        private static readonly HashSet<ushort> _restoredLineIds = new HashSet<ushort>();
         private static readonly List<ushort> _tmpRemoveUShort = new List<ushort>();
 
         private static uint _lastFastTick = 0u;
@@ -1359,16 +1505,27 @@ namespace TransportStatisticsPlus
             { object __lk = _lock; System.Threading.Monitor.Enter(__lk); try {                 _lines.Clear();
                 _vehicles.Clear();
                 _lastAlights.Clear();
-                _transfers.Clear();
-                _depotBaseMaintCentsPerWeek.Clear();
+                _tempTransferTotals.Clear();
+                _tempSavedLineIds.Clear();
+                _depotMaintByBuilding.Clear();
+                _depotSubByBuilding.Clear();
+                _stationMaintByRootSub.Clear();
+                _stationLinesByRoot.Clear();
+                _tempDepotTotalVeh.Clear();
+                _tempDepotLineVeh.Clear();
+                _tempInfraCentsByLine.Clear();
+                _tempStationRoots.Clear();
+                _tempStationMatchedLines.Clear();
+                _lastInfraLinkSig = 0;
+                _infraLinksDirty = true;
+                _hasScannedDepots = false;
+                _loggedMissingSourceDepot = false;
                 _flaggedBoredInstances.Clear();
                 _tempStillBored.Clear();
                 _tempAliveLines.Clear();
-                _tempTotalVehByMode.Clear();
-                _tempLineCountByMode.Clear();
-                _tempDeadTransfers.Clear();
                 _tempCoLocatedStops.Clear();
                 ClearStopGrid();
+                _stopGridDirty = true;
                 _lastFastTick = 0u;
                 _lastDepotScanTick = 0u;
                 _lastMetaTick = 0u;
@@ -1384,6 +1541,27 @@ namespace TransportStatisticsPlus
                 LastRestoredLineCount = 0; } finally { System.Threading.Monitor.Exit(__lk); } }
         }
 
+        public static void ResetStreaks()
+        {
+            object __lk = _lock;
+            System.Threading.Monitor.Enter(__lk);
+            try
+            {
+                foreach (KeyValuePair<ushort, LineTrackData> kv in _lines)
+                {
+                    LineTrackData ld = kv.Value;
+                    ld.StreaksAll.Reset();
+                    ld.StreaksDay.Reset();
+                    ld.StreaksNight.Reset();
+                }
+                _lastStreakTick = 0u;
+            }
+            finally
+            {
+                System.Threading.Monitor.Exit(__lk);
+            }
+        }
+
         private static long GridKey(int cx, int cz)
         {
             return (((long)(cx + 32768)) << 32) | (uint)(cz + 32768);
@@ -1391,6 +1569,7 @@ namespace TransportStatisticsPlus
 
         private static void ClearStopGrid()
         {
+            for (int b = 0; b < _tempNearBuckets.Length; b++) _tempNearBuckets[b] = null;
             foreach (KeyValuePair<long, List<StopStatData>> kv in _stopGrid)
             {
                 kv.Value.Clear();
@@ -1531,6 +1710,12 @@ namespace TransportStatisticsPlus
                     }
                 }
 
+                if (!_hasScannedDepots && Singleton<BuildingManager>.exists)
+                {
+                    _lastDepotScanTick = tick;
+                    ScanDepotUpkeep();
+                }
+
                 // 1) Sync active transport lines and detect route edits
                 TransportLine[] lineBuf = tm.m_lines.m_buffer;
                 Vehicle[] vehBuf = vm.m_vehicles.m_buffer;
@@ -1538,8 +1723,8 @@ namespace TransportStatisticsPlus
                 CitizenUnit[] unitBuf = cm.m_units.m_buffer;
                 Citizen[] citBuf = cm.m_citizens.m_buffer;
 
-                _tempTotalVehByMode.Clear();
-                _tempLineCountByMode.Clear();
+                _tempDepotTotalVeh.Clear();
+                _tempDepotLineVeh.Clear();
                 _tempAliveLines.Clear();
 
                 for (ushort i = 1; i < lineBuf.Length; i++)
@@ -1598,19 +1783,29 @@ namespace TransportStatisticsPlus
                             v.m_leadingVehicle == 0)
                         {
                             vehCount++;
+                            ushort srcDepot = v.m_sourceBuilding;
+                            if (srcDepot != 0 && _depotMaintByBuilding.ContainsKey(srcDepot))
+                            {
+                                int dTot;
+                                _tempDepotTotalVeh.TryGetValue(srcDepot, out dTot);
+                                _tempDepotTotalVeh[srcDepot] = dTot + 1;
+
+                                uint dlKey = ((uint)srcDepot << 16) | ld.LineId;
+                                int dlCnt;
+                                _tempDepotLineVeh.TryGetValue(dlKey, out dlCnt);
+                                _tempDepotLineVeh[dlKey] = dlCnt + 1;
+                            }
+                            else if (_hasScannedDepots && Settings.VerboseLog && !_loggedMissingSourceDepot)
+                            {
+                                _loggedMissingSourceDepot = true;
+                                Debug.Log("[TransportStatisticsPlus] Vehicle #" + vId + " on " + ld.Name + " has m_sourceBuilding=" + srcDepot + " (not an active DepotAI; depot upkeep skipped for this vehicle).");
+                            }
                             ProcessVehicle(ld, vId, ref v, vehBuf, nodeBuf, unitBuf, citBuf, tick, isNight);
                         }
                         vId = v.m_nextLineVehicle;
                         safety++;
                     }
                     ld.ActiveVehicles = vehCount;
-
-                    int prevV;
-                    _tempTotalVehByMode.TryGetValue(sub, out prevV);
-                    _tempTotalVehByMode[sub] = prevV + vehCount;
-                    int prevL;
-                    _tempLineCountByMode.TryGetValue(sub, out prevL);
-                    _tempLineCountByMode[sub] = prevL + 1;
                 }
 
                 // Prune deleted lines and purge their ghost transfer/alight entries
@@ -1625,18 +1820,9 @@ namespace TransportStatisticsPlus
                     {
                         _lines.Remove(_tempDeadKeys[i]);
                     }
-                    _tempDeadTransfers.Clear();
-                    foreach (KeyValuePair<LinePairKey, TransferStatData> kv in _transfers)
-                    {
-                        if (!_lines.ContainsKey(kv.Key.FromLine) || !_lines.ContainsKey(kv.Key.ToLine))
-                        {
-                            _tempDeadTransfers.Add(kv.Key);
-                        }
-                    }
-                    for (int i = 0; i < _tempDeadTransfers.Count; i++)
-                    {
-                        _transfers.Remove(_tempDeadTransfers[i]);
-                    }
+                    _infraLinksDirty = true;
+                    _stopGridDirty = true;
+
                     _tempDeadCitizens.Clear();
                     foreach (KeyValuePair<uint, AlightRecord> kv in _lastAlights)
                     {
@@ -1651,9 +1837,24 @@ namespace TransportStatisticsPlus
                         List<StopStatData> stList = lkv.Value.Stops;
                         for (int s = 0; s < stList.Count; s++)
                         {
+                            StopStatData sd = stList[s];
+                            bool removedAny = false;
                             for (int d = 0; d < _tempDeadKeys.Count; d++)
                             {
-                                stList[s].TransfersToLine.Remove(_tempDeadKeys[d]);
+                                if (sd.TransfersToLine.Remove(_tempDeadKeys[d])) removedAny = true;
+                            }
+                            if (removedAny)
+                            {
+                                float hubDay = 0f;
+                                float hubNight = 0f;
+                                foreach (KeyValuePair<ushort, TransferStatData> tk in sd.TransfersToLine)
+                                {
+                                    hubDay += tk.Value.Day;
+                                    hubNight += tk.Value.Night;
+                                }
+                                sd.HubTransfersDay = hubDay;
+                                sd.HubTransfersNight = hubNight;
+                                sd.HubTransfersAll = hubDay + hubNight;
                             }
                         }
                     }
@@ -1673,9 +1874,79 @@ namespace TransportStatisticsPlus
                     _vehicles.Remove(_tempDeadKeys[i]);
                 }
 
-                // Accrue direct & depot-weighted upkeep cents for this slice
+                // Accrue direct vehicle upkeep + exact depot & linked station shares for this slice
                 if (deltaWeeks > 0.0)
                 {
+                    _tempInfraCentsByLine.Clear();
+
+                    // 1) DepotAI shares: only lines dispatching active vehicles from each depot
+                    foreach (KeyValuePair<uint, int> kv in _tempDepotLineVeh)
+                    {
+                        ushort depotId = (ushort)(kv.Key >> 16);
+                        ushort lineId = (ushort)(kv.Key & 0xFFFFu);
+                        int lineVehsFromDepot = kv.Value;
+                        int totalDepotVehs;
+                        double depotBaseWeekCents;
+                        if (lineVehsFromDepot <= 0) continue;
+                        if (!_tempDepotTotalVeh.TryGetValue(depotId, out totalDepotVehs) || totalDepotVehs <= 0) continue;
+                        if (!_depotMaintByBuilding.TryGetValue(depotId, out depotBaseWeekCents) || depotBaseWeekCents <= 0.0) continue;
+
+                        ItemClass.SubService depSub;
+                        _depotSubByBuilding.TryGetValue(depotId, out depSub);
+                        float depBudgetMult = 1f;
+                        if (Singleton<EconomyManager>.exists && depSub != ItemClass.SubService.None)
+                        {
+                            int b = Singleton<EconomyManager>.instance.GetBudget(ItemClass.Service.PublicTransport, depSub, isNight);
+                            if (b >= 0) depBudgetMult = b / 100f;
+                        }
+
+                        double share = deltaWeeks * depotBaseWeekCents * (double)depBudgetMult * ((double)lineVehsFromDepot / (double)totalDepotVehs);
+                        double prev;
+                        _tempInfraCentsByLine.TryGetValue(lineId, out prev);
+                        _tempInfraCentsByLine[lineId] = prev + share;
+                    }
+
+                    // 2) TransportStationAI shares: split equally across player lines actually calling at each station root
+                    foreach (KeyValuePair<ushort, List<ushort>> kv in _stationLinesByRoot)
+                    {
+                        ushort rootId = kv.Key;
+                        List<ushort> calling = kv.Value;
+                        if (calling == null || calling.Count == 0) continue;
+                        Dictionary<int, double> bySub;
+                        if (!_stationMaintByRootSub.TryGetValue(rootId, out bySub) || bySub.Count == 0) continue;
+
+                        double weightedWeekCents = 0.0;
+                        foreach (KeyValuePair<int, double> skv in bySub)
+                        {
+                            ItemClass.SubService sub = (ItemClass.SubService)skv.Key;
+                            float stBudgetMult = 1f;
+                            if (Singleton<EconomyManager>.exists && sub != ItemClass.SubService.None)
+                            {
+                                int b = Singleton<EconomyManager>.instance.GetBudget(ItemClass.Service.PublicTransport, sub, isNight);
+                                if (b >= 0) stBudgetMult = b / 100f;
+                            }
+                            weightedWeekCents += skv.Value * (double)stBudgetMult;
+                        }
+                        if (weightedWeekCents <= 0.0) continue;
+
+                        int aliveCalling = 0;
+                        for (int c = 0; c < calling.Count; c++)
+                        {
+                            if (_lines.ContainsKey(calling[c])) aliveCalling++;
+                        }
+                        if (aliveCalling <= 0) continue;
+
+                        double perLine = (deltaWeeks * weightedWeekCents) / (double)aliveCalling;
+                        for (int c = 0; c < calling.Count; c++)
+                        {
+                            ushort lid = calling[c];
+                            if (!_lines.ContainsKey(lid)) continue;
+                            double prev;
+                            _tempInfraCentsByLine.TryGetValue(lid, out prev);
+                            _tempInfraCentsByLine[lid] = prev + perLine;
+                        }
+                    }
+
                     foreach (KeyValuePair<ushort, LineTrackData> kv in _lines)
                     {
                         LineTrackData ld = kv.Value;
@@ -1688,20 +1959,9 @@ namespace TransportStatisticsPlus
 
                         // CS1 upkeep scaling: raw cost * 16 = cents per 4,096-tick economy week
                         double directCents = deltaWeeks * (double)ld.ActiveVehicles * (double)ld.RawVehicleMaint * 16.0 * (double)budgetMult;
-
-                        double depotShareCents = 0.0;
-                        double modeDepotBaseWeekCents;
-                        if (_depotBaseMaintCentsPerWeek.TryGetValue(ld.SubService, out modeDepotBaseWeekCents) && modeDepotBaseWeekCents > 0.0)
-                        {
-                            int modeVehs = 0;
-                            _tempTotalVehByMode.TryGetValue(ld.SubService, out modeVehs);
-                            int modeLines = 1;
-                            _tempLineCountByMode.TryGetValue(ld.SubService, out modeLines);
-                            float weight = modeVehs > 0 ? ((float)ld.ActiveVehicles / (float)modeVehs) : (1f / (float)Math.Max(1, modeLines));
-                            depotShareCents = deltaWeeks * modeDepotBaseWeekCents * (double)budgetMult * (double)weight;
-                        }
-
-                        double fullCents = directCents + depotShareCents;
+                        double infraShareCents;
+                        _tempInfraCentsByLine.TryGetValue(ld.LineId, out infraShareCents);
+                        double fullCents = directCents + infraShareCents;
 
                         ld.DirectCostCentsAll += directCents;
                         ld.FullCostCentsAll += fullCents;
@@ -1761,13 +2021,17 @@ namespace TransportStatisticsPlus
                     }
                 }
 
-                // Reset live waiting counts per stop & rebuild spatial grid once per slow tick
+                // Reset live waiting counts per stop & rebuild spatial grid only when stop topology changed
                 foreach (KeyValuePair<ushort, LineTrackData> kv in _lines)
                 {
                     List<StopStatData> stops = kv.Value.Stops;
                     for (int i = 0; i < stops.Count; i++) stops[i].CurrentWaiting = 0;
                 }
-                RebuildStopGrid();
+                if (_stopGridDirty)
+                {
+                    _stopGridDirty = false;
+                    RebuildStopGrid();
+                }
 
                 // Single pass over CitizenInstances using spatial grid to count waiting & near-boredom riders
                 bool isNight = Singleton<SimulationManager>.exists && Singleton<SimulationManager>.instance.m_isNightTime;
@@ -1888,34 +2152,197 @@ namespace TransportStatisticsPlus
             streaks.Headway  = hitHeadway  ? Math.Min(20, streaks.Headway + 1)  : Math.Max(0, streaks.Headway - 1);
         }
 
+        private static ushort GetBuildingRoot(ushort buildingId, Building[] bBuf)
+        {
+            ushort cur = buildingId;
+            int guard = 0;
+            while (cur != 0 && cur < bBuf.Length && guard < 16)
+            {
+                ushort parent = bBuf[cur].m_parentBuilding;
+                if (parent == 0 || parent >= bBuf.Length || parent == cur) break;
+                cur = parent;
+                guard++;
+            }
+            return cur;
+        }
+
+        private static float PointToSegmentDistSqXZ(Vector3 p, Vector3 a, Vector3 b)
+        {
+            float abx = b.x - a.x;
+            float abz = b.z - a.z;
+            float apx = p.x - a.x;
+            float apz = p.z - a.z;
+            float abLenSq = abx * abx + abz * abz;
+            float t = abLenSq > 0.0001f ? Mathf.Clamp01((apx * abx + apz * abz) / abLenSq) : 0f;
+            float dx = apx - abx * t;
+            float dz = apz - abz * t;
+            return dx * dx + dz * dz;
+        }
+
+        private static bool StopMatchesStationComponent(StopStatData sd, ref Building b, NetNode[] nodeBuf, NetSegment[] segBuf)
+        {
+            Vector3 sp = sd.Position;
+            ushort bn = b.m_netNode;
+            int nodeGuard = 0;
+            while (bn != 0 && bn < nodeBuf.Length && nodeGuard < 64)
+            {
+                NetNode node = nodeBuf[bn];
+                for (int s = 0; s < 8; s++)
+                {
+                    ushort segId = node.GetSegment(s);
+                    if (segId == 0 || segId >= segBuf.Length) continue;
+                    NetSegment seg = segBuf[segId];
+                    if (seg.m_startNode == 0 || seg.m_startNode >= nodeBuf.Length) continue;
+                    if (seg.m_endNode == 0 || seg.m_endNode >= nodeBuf.Length) continue;
+                    Vector3 pa = nodeBuf[seg.m_startNode].m_position;
+                    Vector3 pb = nodeBuf[seg.m_endNode].m_position;
+                    float segMinY = Math.Min(pa.y, pb.y);
+                    float segMaxY = Math.Max(pa.y, pb.y);
+                    if (sp.y >= segMinY - 12f && sp.y <= segMaxY + 12f && PointToSegmentDistSqXZ(sp, pa, pb) <= 12f * 12f)
+                    {
+                        return true;
+                    }
+                }
+                bn = node.m_nextBuildingNode;
+                nodeGuard++;
+            }
+
+            // Fallback: rotated building footprint + 12 m margin for terminal bays
+            Vector3 rel = sp - b.m_position;
+            float cos = Mathf.Cos(-b.m_angle);
+            float sin = Mathf.Sin(-b.m_angle);
+            float localX = rel.x * cos - rel.z * sin;
+            float localZ = rel.x * sin + rel.z * cos;
+            float halfW = (b.Width * 4f) + 12f;
+            float halfL = (b.Length * 4f) + 12f;
+            return Mathf.Abs(localX) <= halfW && Mathf.Abs(localZ) <= halfL && Mathf.Abs(rel.y) <= 45f;
+        }
+
+        private static void RebuildStationLineLinks(Building[] bBuf)
+        {
+            _stationLinesByRoot.Clear();
+            if (!Singleton<NetManager>.exists) return;
+            NetManager nm = Singleton<NetManager>.instance;
+            NetNode[] nodeBuf = nm.m_nodes.m_buffer;
+            NetSegment[] segBuf = nm.m_segments.m_buffer;
+
+            for (int r = 0; r < _tempStationRoots.Count; r++)
+            {
+                ushort rootId = _tempStationRoots[r];
+                if (rootId == 0 || rootId >= bBuf.Length) continue;
+                _tempStationMatchedLines.Clear();
+
+                ushort compId = rootId;
+                int subGuard = 0;
+                while (compId != 0 && compId < bBuf.Length && subGuard < 32)
+                {
+                    Building comp = bBuf[compId];
+                    BuildingInfo ci = comp.Info;
+                    if ((comp.m_flags & Building.Flags.Created) != 0 &&
+                        (comp.m_flags & Building.Flags.Deleted) == 0 &&
+                        (comp.m_flags & Building.Flags.Completed) != 0 &&
+                        (comp.m_flags & Building.Flags.Collapsed) == 0 &&
+                        comp.m_productionRate != 0 &&
+                        ci != null && ci.m_class != null &&
+                        ci.m_class.m_service == ItemClass.Service.PublicTransport &&
+                        ci.m_buildingAI is TransportStationAI)
+                    {
+                        ItemClass.SubService compSub = ci.m_class.m_subService;
+                        foreach (KeyValuePair<ushort, LineTrackData> lk in _lines)
+                        {
+                            LineTrackData ld = lk.Value;
+                            if (ld.SubService != compSub || _tempStationMatchedLines.Contains(ld.LineId)) continue;
+                            List<StopStatData> stops = ld.Stops;
+                            for (int s = 0; s < stops.Count; s++)
+                            {
+                                if (StopMatchesStationComponent(stops[s], ref comp, nodeBuf, segBuf))
+                                {
+                                    _tempStationMatchedLines.Add(ld.LineId);
+                                    break;
+                                }
+                            }
+                        }
+                    }
+                    compId = comp.m_subBuilding;
+                    subGuard++;
+                }
+
+                if (_tempStationMatchedLines.Count > 0)
+                {
+                    List<ushort> matched = new List<ushort>(_tempStationMatchedLines.Count);
+                    foreach (ushort lid in _tempStationMatchedLines) matched.Add(lid);
+                    _stationLinesByRoot[rootId] = matched;
+                }
+            }
+        }
+
         private static void ScanDepotUpkeep()
         {
-            _depotBaseMaintCentsPerWeek.Clear();
-            Building[] bBuf = Singleton<BuildingManager>.instance.m_buildings.m_buffer;
+            _depotMaintByBuilding.Clear();
+            _depotSubByBuilding.Clear();
+            _stationMaintByRootSub.Clear();
+            _tempStationRoots.Clear();
 
-            for (int i = 1; i < bBuf.Length; i++)
+            _hasScannedDepots = true;
+            Building[] bBuf = Singleton<BuildingManager>.instance.m_buildings.m_buffer;
+            int stationSig = 17;
+
+            for (int i = 1; i < bBuf.Length && i <= ushort.MaxValue; i++)
             {
                 Building b = bBuf[i];
                 if ((b.m_flags & Building.Flags.Created) == 0) continue;
                 if ((b.m_flags & Building.Flags.Deleted) != 0) continue;
                 if ((b.m_flags & Building.Flags.Completed) == 0) continue;
                 if ((b.m_flags & Building.Flags.Collapsed) != 0) continue;
-                if (b.m_productionRate == 0) continue; // manually turned off
+                if (b.m_productionRate == 0) continue;
 
                 BuildingInfo info = b.Info;
                 if (info == null || info.m_class == null || info.m_buildingAI == null) continue;
                 if (info.m_class.m_service != ItemClass.Service.PublicTransport) continue;
-                if (!(info.m_buildingAI is DepotAI)) continue;
 
                 PlayerBuildingAI pai = info.m_buildingAI as PlayerBuildingAI;
                 if (pai == null) continue;
 
                 ItemClass.SubService sub = info.m_class.m_subService;
-                // Store un-budgeted base upkeep; StepFast multiplies by live Day/Night budgetMult every slice
                 double baseWeekCents = (double)Math.Max(0, pai.m_maintenanceCost) * 16.0;
-                double existing;
-                _depotBaseMaintCentsPerWeek.TryGetValue(sub, out existing);
-                _depotBaseMaintCentsPerWeek[sub] = existing + baseWeekCents;
+
+                // Check TransportStationAI BEFORE DepotAI (TransportStationAI subclasses DepotAI)
+                if (info.m_buildingAI is TransportStationAI)
+                {
+                    ushort rootId = GetBuildingRoot((ushort)i, bBuf);
+                    int subKey = (int)sub;
+                    stationSig = stationSig * 31 + i;
+                    stationSig = stationSig * 31 + subKey;
+                    Dictionary<int, double> bySub;
+                    if (!_stationMaintByRootSub.TryGetValue(rootId, out bySub))
+                    {
+                        bySub = new Dictionary<int, double>();
+                        _stationMaintByRootSub[rootId] = bySub;
+                        _tempStationRoots.Add(rootId);
+                        stationSig = stationSig * 31 + rootId;
+                    }
+                    double existing;
+                    bySub.TryGetValue(subKey, out existing);
+                    bySub[subKey] = existing + baseWeekCents;
+                }
+                else if (info.m_buildingAI is DepotAI)
+                {
+                    _depotMaintByBuilding[(ushort)i] = baseWeekCents;
+                    _depotSubByBuilding[(ushort)i] = sub;
+                }
+            }
+
+            int lineSig = _lines.Count;
+            foreach (KeyValuePair<ushort, LineTrackData> lk in _lines)
+            {
+                lineSig = lineSig * 31 + lk.Value.TopologyHash;
+            }
+            int combinedSig = (stationSig * 397) ^ lineSig;
+            if (_infraLinksDirty || combinedSig != _lastInfraLinkSig)
+            {
+                _infraLinksDirty = false;
+                _lastInfraLinkSig = combinedSig;
+                RebuildStationLineLinks(bBuf);
             }
         }
 
@@ -1928,6 +2355,7 @@ namespace TransportStatisticsPlus
 
             int cx = Mathf.FloorToInt(pos.x / StopGridCellSize);
             int cz = Mathf.FloorToInt(pos.z / StopGridCellSize);
+            int bucketCount = 0;
 
             for (int dx = -1; dx <= 1; dx++)
             {
@@ -1935,6 +2363,7 @@ namespace TransportStatisticsPlus
                 {
                     List<StopStatData> bucket;
                     if (!_stopGrid.TryGetValue(GridKey(cx + dx, cz + dz), out bucket)) continue;
+                    _tempNearBuckets[bucketCount++] = bucket;
                     for (int i = 0; i < bucket.Count; i++)
                     {
                         float dSq = (bucket[i].Position - pos).sqrMagnitude;
@@ -1953,19 +2382,15 @@ namespace TransportStatisticsPlus
             float coDist = Math.Min(maxDistMeters, bestDist + coLocatedMarginMeters);
             float coSq = coDist * coDist;
 
-            for (int dx = -1; dx <= 1; dx++)
+            for (int b = 0; b < bucketCount; b++)
             {
-                for (int dz = -1; dz <= 1; dz++)
+                List<StopStatData> bucket = _tempNearBuckets[b];
+                for (int i = 0; i < bucket.Count; i++)
                 {
-                    List<StopStatData> bucket;
-                    if (!_stopGrid.TryGetValue(GridKey(cx + dx, cz + dz), out bucket)) continue;
-                    for (int i = 0; i < bucket.Count; i++)
+                    float dSq = (bucket[i].Position - pos).sqrMagnitude;
+                    if (dSq <= coSq)
                     {
-                        float dSq = (bucket[i].Position - pos).sqrMagnitude;
-                        if (dSq <= coSq)
-                        {
-                            coLocatedOut.Add(bucket[i]);
-                        }
+                        coLocatedOut.Add(bucket[i]);
                     }
                 }
             }
@@ -2072,6 +2497,7 @@ namespace TransportStatisticsPlus
         private static void PopulateLineTopology(LineTrackData ld, ushort firstStop, int hash, NetNode[] nodeBuf)
         {
             ld.TopologyHash = hash;
+            _stopGridDirty = true;
             ld.StopNodes.Clear();
             ld.StopNodeToIndex.Clear();
             ld.Stops.Clear();
@@ -2118,6 +2544,47 @@ namespace TransportStatisticsPlus
             }
         }
 
+        // Called from StepFast while _lock is held. Remove transfer history and pending
+        // alight records tied to a line's previous route before collecting against its new topology.
+        private static void PurgeTransfersReferencingLineLocked(ushort lineId)
+        {
+            foreach (KeyValuePair<ushort, LineTrackData> kv in _lines)
+            {
+                if (kv.Key == lineId) continue;
+
+                List<StopStatData> stops = kv.Value.Stops;
+                for (int s = 0; s < stops.Count; s++)
+                {
+                    StopStatData sd = stops[s];
+                    if (!sd.TransfersToLine.Remove(lineId)) continue;
+
+                    float hubDay = 0f;
+                    float hubNight = 0f;
+                    foreach (KeyValuePair<ushort, TransferStatData> tk in sd.TransfersToLine)
+                    {
+                        if (tk.Value == null) continue;
+                        hubDay += tk.Value.Day;
+                        hubNight += tk.Value.Night;
+                    }
+
+                    sd.HubTransfersDay = hubDay;
+                    sd.HubTransfersNight = hubNight;
+                    sd.HubTransfersAll = hubDay + hubNight;
+                }
+            }
+
+            // An alight on the old route must not become a transfer credited to the edited line.
+            _tempDeadCitizens.Clear();
+            foreach (KeyValuePair<uint, AlightRecord> kv in _lastAlights)
+            {
+                if (kv.Value.LineId == lineId) _tempDeadCitizens.Add(kv.Key);
+            }
+            for (int i = 0; i < _tempDeadCitizens.Count; i++)
+            {
+                _lastAlights.Remove(_tempDeadCitizens[i]);
+            }
+        }
+
         private static void SyncLineTopology(LineTrackData ld, ref TransportLine tl, NetNode[] nodeBuf)
         {
             ushort firstStop = tl.m_stops;
@@ -2134,11 +2601,15 @@ namespace TransportStatisticsPlus
 
             if (wasExisting)
             {
+                PurgeTransfersReferencingLineLocked(ld.LineId);
+
                 foreach (KeyValuePair<ushort, VehicleTrackState> kv in _vehicles)
                 {
                     if (kv.Value.LineId == ld.LineId)
                     {
                         kv.Value.HasCompletedFirstStop = false;
+                        kv.Value.LastStopIndex = -1;
+                        kv.Value.LastStopNodeId = 0;
                         kv.Value.LastStopArrivalTick = 0u;
                         kv.Value.LastStopDepartureTick = 0u;
                         kv.Value.LegDistMeters = 0f;
@@ -2149,7 +2620,7 @@ namespace TransportStatisticsPlus
                 }
                 if (Settings.VerboseLog)
                 {
-                    Debug.Log("[TransportStatisticsPlus] Route edit detected on " + ld.Name + ", rolling windows reset.");
+                    Debug.Log("[TransportStatisticsPlus] Route edit detected on " + ld.Name + ", rolling windows and transfer references reset.");
                 }
             }
         }
@@ -2177,7 +2648,16 @@ namespace TransportStatisticsPlus
                 _vehicles[vId] = st;
             }
             uint prevSeenTick = st.LastSeenTick;
-            st.LineId = ld.LineId;
+            if (st.LineId != ld.LineId)
+            {
+                st = new VehicleTrackState();
+                st.VehicleId = vId;
+                st.LineId = ld.LineId;
+                st.LastPos = v.GetLastFramePosition();
+                st.LastSeenTick = tick;
+                _vehicles[vId] = st;
+                prevSeenTick = tick;
+            }
             st.LastSeenTick = tick;
             uint vehDt = (prevSeenTick != 0u && tick > prevSeenTick) ? (tick - prevSeenTick) : 16u;
 
@@ -2221,6 +2701,8 @@ namespace TransportStatisticsPlus
             if (stepDist > 150f || (vehDt <= 120u && impliedKmh > maxImpliedKmh))
             {
                 st.HasCompletedFirstStop = false;
+                st.LastStopIndex = -1;
+                st.LastStopNodeId = 0;
                 st.LastStopArrivalTick = 0u;
                 st.LastStopDepartureTick = 0u;
                 st.LegDistMeters = 0f;
@@ -2279,18 +2761,15 @@ namespace TransportStatisticsPlus
                                 float speedKmh = (st.LegDistMeters / legSec) * 3.6f;
                                 if (speedKmh >= 1f && speedKmh <= 350f)
                                 {
-                                    leg.SpeedKmhAll.Add(speedKmh);
                                     leg.TravelDistanceAll.Add(st.LegDistMeters);
                                     leg.TravelSecondsAll.Add(legSec);
                                     if (st.LegStartedNight)
                                     {
-                                        leg.SpeedKmhNight.Add(speedKmh);
                                         leg.TravelDistanceNight.Add(st.LegDistMeters);
                                         leg.TravelSecondsNight.Add(legSec);
                                     }
                                     else
                                     {
-                                        leg.SpeedKmhDay.Add(speedKmh);
                                         leg.TravelDistanceDay.Add(st.LegDistMeters);
                                         leg.TravelSecondsDay.Add(legSec);
                                     }
@@ -2431,7 +2910,7 @@ namespace TransportStatisticsPlus
                         if (isNight) ld.RevCentsNight += rev;
                         else ld.RevCentsDay += rev;
 
-                        // Check transfer pair
+                        // Check transfer pair (derived later from stop.TransfersToLine)
                         AlightRecord ar;
                         if (_lastAlights.TryGetValue(cid, out ar))
                         {
@@ -2442,25 +2921,12 @@ namespace TransportStatisticsPlus
                                 float dist = Vector3.Distance(ar.Position, pos);
                                 if (ageTicks <= maxTicks && dist <= Settings.TransferMaxDistMeters)
                                 {
-                                    LinePairKey pk = new LinePairKey(ar.LineId, ld.LineId);
-                                    TransferStatData transferData;
-                                    if (!_transfers.TryGetValue(pk, out transferData))
-                                    {
-                                        transferData = new TransferStatData();
-                                        _transfers.Add(pk, transferData);
-                                    }
-                                    transferData.Add(isNight);
-
                                     // Credit the origin platform using the boarding time bucket.
                                     LineTrackData fromLine;
                                     int fromIdx;
                                     if (_lines.TryGetValue(ar.LineId, out fromLine) && fromLine.StopNodeToIndex.TryGetValue(ar.StopNodeId, out fromIdx))
                                     {
                                         StopStatData transferStop = fromLine.Stops[fromIdx];
-                                        transferStop.HubTransfersAll++;
-                                        if (isNight) transferStop.HubTransfersNight++;
-                                        else transferStop.HubTransfersDay++;
-
                                         TransferStatData destData;
                                         if (!transferStop.TransfersToLine.TryGetValue(ld.LineId, out destData))
                                         {
@@ -2468,6 +2934,10 @@ namespace TransportStatisticsPlus
                                             transferStop.TransfersToLine.Add(ld.LineId, destData);
                                         }
                                         destData.Add(isNight);
+
+                                        if (isNight) transferStop.HubTransfersNight += 1f;
+                                        else transferStop.HubTransfersDay += 1f;
+                                        transferStop.HubTransfersAll = transferStop.HubTransfersDay + transferStop.HubTransfersNight;
                                     }
                                 }
                             }
@@ -2476,14 +2946,28 @@ namespace TransportStatisticsPlus
                     }
                 }
 
-                // Newly alighted citizens (now using updated LastStopNodeId)
+                // Newly alighted citizens (require a valid stop node or nearest stop within 30 m)
+                ushort alightStopNodeId = 0;
+                bool resolvedAlightStop = false;
                 foreach (uint cid in st.Passengers)
                 {
                     if (!_tempPaxScratch.Contains(cid))
                     {
+                        if (!resolvedAlightStop)
+                        {
+                            resolvedAlightStop = true;
+                            alightStopNodeId = st.LastStopNodeId;
+                            if (alightStopNodeId == 0)
+                            {
+                                int nearIdx = FindNearestStopIndex(ld, pos, 30f);
+                                if (nearIdx >= 0) alightStopNodeId = ld.StopNodes[nearIdx];
+                            }
+                        }
+                        if (alightStopNodeId == 0) break;
+
                         AlightRecord ar;
                         ar.LineId = ld.LineId;
-                        ar.StopNodeId = st.LastStopNodeId;
+                        ar.StopNodeId = alightStopNodeId;
                         ar.Tick = tick;
                         ar.Position = pos;
                         _lastAlights[cid] = ar;
@@ -2495,6 +2979,22 @@ namespace TransportStatisticsPlus
             }
 
             st.WasStopped = isStopped;
+        }
+
+        private static int FindNearestStopIndex(LineTrackData ld, Vector3 pos, float maxDistMeters)
+        {
+            float bestSq = maxDistMeters * maxDistMeters;
+            int bestIdx = -1;
+            for (int i = 0; i < ld.Stops.Count; i++)
+            {
+                float dSq = (pos - ld.Stops[i].Position).sqrMagnitude;
+                if (dSq < bestSq)
+                {
+                    bestSq = dSq;
+                    bestIdx = i;
+                }
+            }
+            return bestIdx;
         }
 
         private static int FindMatchingStopIndex(LineTrackData ld, ref Vehicle v, Vector3 pos, NetNode[] nodeBuf)
@@ -2511,18 +3011,7 @@ namespace TransportStatisticsPlus
             }
 
             // Fallback: nearest stop node within 30 m
-            float bestSq = 30f * 30f;
-            int bestIdx = -1;
-            for (int i = 0; i < ld.Stops.Count; i++)
-            {
-                float dSq = (pos - ld.Stops[i].Position).sqrMagnitude;
-                if (dSq < bestSq)
-                {
-                    bestSq = dSq;
-                    bestIdx = i;
-                }
-            }
-            return bestIdx;
+            return FindNearestStopIndex(ld, pos, 30f);
         }
 
         private static void CollectConsistCitizens(ushort leadId, Vehicle[] vehBuf, CitizenUnit[] unitBuf, Citizen[] citBuf, HashSet<uint> output)
@@ -2533,7 +3022,7 @@ namespace TransportStatisticsPlus
             {
                 uint unitId = vehBuf[carId].m_citizenUnits;
                 int unitSafety = 0;
-                while (unitId != 0u && unitId < (uint)unitBuf.Length && unitSafety < 64)
+                while (unitId != 0u && unitId < (uint)unitBuf.Length && unitSafety < 256)
                 {
                     CitizenUnit u = unitBuf[unitId];
                     if ((u.m_flags & CitizenUnit.Flags.Created) != 0 && (u.m_flags & CitizenUnit.Flags.Vehicle) != 0)
@@ -2587,27 +3076,71 @@ namespace TransportStatisticsPlus
 
         private static string FormatSubService(ItemClass.SubService sub)
         {
-            string s = sub.ToString();
-            if (s.StartsWith("PublicTransport")) s = s.Substring("PublicTransport".Length);
-            if (s == "Ship") return "Ferry";
-            if (s == "Plane") return "Air";
-            if (s == "Monorail") return "Mono";
-            if (s == "Trolleybus") return "Trolley";
-            if (s == "CableCar") return "Cable";
-            return s;
+            switch (sub)
+            {
+                case ItemClass.SubService.PublicTransportBus: return "Bus";
+                case ItemClass.SubService.PublicTransportMetro: return "Metro";
+                case ItemClass.SubService.PublicTransportTrain: return "Train";
+                case ItemClass.SubService.PublicTransportShip: return "Ferry";
+                case ItemClass.SubService.PublicTransportPlane: return "Air";
+                case ItemClass.SubService.PublicTransportTaxi: return "Taxi";
+                case ItemClass.SubService.PublicTransportTram: return "Tram";
+                case ItemClass.SubService.PublicTransportMonorail: return "Mono";
+                case ItemClass.SubService.PublicTransportCableCar: return "Cable";
+                case ItemClass.SubService.PublicTransportTrolleybus: return "Trolley";
+                case ItemClass.SubService.PublicTransportTours: return "Tours";
+                case ItemClass.SubService.PublicTransportPost: return "Post";
+                default:
+                    string s = sub.ToString();
+                    return s.StartsWith("PublicTransport") ? s.Substring("PublicTransport".Length) : s;
+            }
         }
 
         private static bool IsRailMode(ItemClass.SubService sub)
         {
-            string s = sub.ToString();
-            return s.IndexOf("Train") >= 0 ||
-                   s.IndexOf("Metro") >= 0 ||
-                   s.IndexOf("Monorail") >= 0 ||
-                   s.IndexOf("Ship") >= 0 ||
-                   s.IndexOf("Plane") >= 0;
+            switch (sub)
+            {
+                case ItemClass.SubService.PublicTransportTrain:
+                case ItemClass.SubService.PublicTransportMetro:
+                case ItemClass.SubService.PublicTransportMonorail:
+                case ItemClass.SubService.PublicTransportShip:
+                case ItemClass.SubService.PublicTransportPlane:
+                    return true;
+                default:
+                    return false;
+            }
         }
 
         // --- Thread-safe Snapshot Builders for UI ---
+        private static int RoundTransfer(float v)
+        {
+            return v <= 0f ? 0 : (int)(v + 0.5f);
+        }
+
+        private static void AggregateTransfersLocked(Dictionary<LinePairKey, TransferTotals> dest, HashSet<ushort> allowedLines)
+        {
+            dest.Clear();
+            foreach (KeyValuePair<ushort, LineTrackData> lk in _lines)
+            {
+                if (allowedLines != null && !allowedLines.Contains(lk.Key)) continue;
+                List<StopStatData> stops = lk.Value.Stops;
+                for (int s = 0; s < stops.Count; s++)
+                {
+                    foreach (KeyValuePair<ushort, TransferStatData> tk in stops[s].TransfersToLine)
+                    {
+                        if (tk.Key == lk.Key || !_lines.ContainsKey(tk.Key)) continue;
+                        if (allowedLines != null && !allowedLines.Contains(tk.Key)) continue;
+                        LinePairKey pk = new LinePairKey(lk.Key, tk.Key);
+                        TransferTotals tot;
+                        dest.TryGetValue(pk, out tot);
+                        tot.Day += tk.Value.Day;
+                        tot.Night += tk.Value.Night;
+                        dest[pk] = tot;
+                    }
+                }
+            }
+        }
+
         private static string BuildTransferBreakdownLocked(StopStatData sd, TimeFilter filter)
         {
             if (sd.TransfersToLine == null || sd.TransfersToLine.Count == 0)
@@ -2618,7 +3151,8 @@ namespace TransportStatisticsPlus
             List<KeyValuePair<string, int>> items = new List<KeyValuePair<string, int>>();
             foreach (KeyValuePair<ushort, TransferStatData> tk in sd.TransfersToLine)
             {
-                int cnt = filter == TimeFilter.Day ? tk.Value.Day : (filter == TimeFilter.Night ? tk.Value.Night : tk.Value.All);
+                float rawCnt = filter == TimeFilter.Day ? tk.Value.Day : (filter == TimeFilter.Night ? tk.Value.Night : tk.Value.All);
+                int cnt = RoundTransfer(rawCnt);
                 if (cnt <= 0) continue;
                 LineTrackData destLine;
                 string destName = _lines.TryGetValue(tk.Key, out destLine) ? destLine.Name : ("Line #" + tk.Key);
@@ -2751,11 +3285,13 @@ namespace TransportStatisticsPlus
             else if (filter == TimeFilter.Night) { ls.HasSpeed = ls.HasNightSpeed; ls.AvgSpeedKmh = ls.NightSpeedKmh; ls.CompletedLegs = ld.CompletedLegsNight; }
             else { ls.HasSpeed = ls.HasAllSpeed; ls.AvgSpeedKmh = ls.AllSpeedKmh; ls.CompletedLegs = ld.CompletedLegsAll; }
 
+            ls.HasAllPeakLoad = bestPeakAll >= 0f; ls.AllPeakLoad = Math.Max(0f, bestPeakAll);
             ls.HasDayPeakLoad = bestPeakDay >= 0f; ls.DayPeakLoad = Math.Max(0f, bestPeakDay);
             ls.HasNightPeakLoad = bestPeakNight >= 0f; ls.NightPeakLoad = Math.Max(0f, bestPeakNight);
+            ls.CompletedLegsAll = ld.CompletedLegsAll;
             if (filter == TimeFilter.Day) { ls.HasPeakLoad = ls.HasDayPeakLoad; ls.PeakLoad = ls.DayPeakLoad; ls.PeakLegLabel = bestPeakLegDay; ls.PeakLegLoadSamples = peakSamplesDay; }
             else if (filter == TimeFilter.Night) { ls.HasPeakLoad = ls.HasNightPeakLoad; ls.PeakLoad = ls.NightPeakLoad; ls.PeakLegLabel = bestPeakLegNight; ls.PeakLegLoadSamples = peakSamplesNight; }
-            else { ls.HasPeakLoad = bestPeakAll >= 0f; ls.PeakLoad = Math.Max(0f, bestPeakAll); ls.PeakLegLabel = bestPeakLegAll; ls.PeakLegLoadSamples = peakSamplesAll; }
+            else { ls.HasPeakLoad = ls.HasAllPeakLoad; ls.PeakLoad = ls.AllPeakLoad; ls.PeakLegLabel = bestPeakLegAll; ls.PeakLegLoadSamples = peakSamplesAll; }
 
             float hwSumAll = 0f; int hwCntAll = 0;
             float hwSumDay = 0f; int hwCntDay = 0;
@@ -2764,6 +3300,7 @@ namespace TransportStatisticsPlus
             int worstPainScore = 0;
             int totalGaps = 0;
             int totalHwGapsFilter = 0;
+            int totalHwGapsAll = 0;
 
             for (int i = 0; i < ld.Stops.Count; i++)
             {
@@ -2771,7 +3308,7 @@ namespace TransportStatisticsPlus
                 RollingFloat hwPool = filter == TimeFilter.Day ? sd.HeadwaysDay : (filter == TimeFilter.Night ? sd.HeadwaysNight : sd.HeadwaysAll);
                 int lb = filter == TimeFilter.Day ? sd.LeftBehindDay : (filter == TimeFilter.Night ? sd.LeftBehindNight : sd.LeftBehindAll);
                 int br = filter == TimeFilter.Day ? sd.BoredDay : (filter == TimeFilter.Night ? sd.BoredNight : sd.BoredAll);
-                int xfers = filter == TimeFilter.Day ? sd.HubTransfersDay : (filter == TimeFilter.Night ? sd.HubTransfersNight : sd.HubTransfersAll);
+                float xfers = filter == TimeFilter.Day ? sd.HubTransfersDay : (filter == TimeFilter.Night ? sd.HubTransfersNight : sd.HubTransfersAll);
 
                 ls.LeftBehind += lb;
                 ls.BoredTotal += br;
@@ -2795,7 +3332,7 @@ namespace TransportStatisticsPlus
                     }
                 }
 
-                if (sd.HeadwaysAll.Count >= Settings.MinGapsForHeadway) { hwSumAll += sd.HeadwaysAll.Mean(); hwCntAll++; }
+                if (sd.HeadwaysAll.Count >= Settings.MinGapsForHeadway) { hwSumAll += sd.HeadwaysAll.Mean(); hwCntAll++; totalHwGapsAll += sd.HeadwaysAll.Count; }
                 if (sd.HeadwaysDay.Count >= Settings.MinGapsForHeadway) { hwSumDay += sd.HeadwaysDay.Mean(); hwCntDay++; }
                 if (sd.HeadwaysNight.Count >= Settings.MinGapsForHeadway) { hwSumNight += sd.HeadwaysNight.Mean(); hwCntNight++; }
 
@@ -2806,7 +3343,7 @@ namespace TransportStatisticsPlus
                     sds.StopNodeId = sd.StopNodeId;
                     sds.Label = sd.Label;
                     sds.Waiting = sd.CurrentWaiting;
-                    sds.HubTransfers = xfers;
+                    sds.HubTransfers = RoundTransfer(xfers);
                     sds.TransferBreakdown = BuildTransferBreakdownLocked(sd, filter);
                     sds.LeftBehind = lb;
                     sds.Bored = br;
@@ -2843,6 +3380,7 @@ namespace TransportStatisticsPlus
             }
 
             ls.TotalHeadwayGaps = totalHwGapsFilter;
+            ls.TotalHeadwayGapsAll = totalHwGapsAll;
             ls.HasAllHeadway = hwCntAll > 0; if (ls.HasAllHeadway) ls.AllHeadwayMin = hwSumAll / hwCntAll;
             ls.HasDayHeadway = hwCntDay > 0; if (ls.HasDayHeadway) ls.DayHeadwayMin = hwSumDay / hwCntDay;
             ls.HasNightHeadway = hwCntNight > 0; if (ls.HasNightHeadway) ls.NightHeadwayMin = hwSumNight / hwCntNight;
@@ -2853,17 +3391,13 @@ namespace TransportStatisticsPlus
             ls.HasBunching = ld.ActiveVehicles >= 2 && cvCnt > 0 && totalGaps >= Settings.MinGapsForBunching;
             ls.BunchingCV = cvMax;
 
-            double rev = filter == TimeFilter.Day ? ld.RevCentsDay : (filter == TimeFilter.Night ? ld.RevCentsNight : ld.RevCentsAll);
+           double rev = filter == TimeFilter.Day ? ld.RevCentsDay : (filter == TimeFilter.Night ? ld.RevCentsNight : ld.RevCentsAll);
             double costD = filter == TimeFilter.Day ? ld.DirectCostCentsDay : (filter == TimeFilter.Night ? ld.DirectCostCentsNight : ld.DirectCostCentsAll);
-            double costF = filter == TimeFilter.Day ? ld.FullCostCentsDay : (filter == TimeFilter.Night ? ld.FullCostCentsNight : ld.FullCostCentsAll);
 
             ls.HasFareboxDirect = costD >= MinFareCostCents;
-            ls.HasFareboxFull = costF >= MinFareCostCents;
             if (ls.HasFareboxDirect) ls.FareboxPctDirect = (float)((rev / costD) * 100.0);
-            if (ls.HasFareboxFull) ls.FareboxPctFull = (float)((rev / costF) * 100.0);
-            ls.HasFarebox = Settings.IncludeDepotUpkeep ? ls.HasFareboxFull : ls.HasFareboxDirect;
+            ls.HasFarebox = ls.HasFareboxDirect;
             ls.IsLowSampleFareboxDirect = ls.HasFareboxDirect && (_dayCounter < 1 || costD < LowSampleFareCostCents);
-            ls.IsLowSampleFareboxFull = ls.HasFareboxFull && (_dayCounter < 1 || costF < LowSampleFareCostCents);
 
             ls.HasAllFareboxDirect = ld.DirectCostCentsAll >= MinFareCostCents;
             ls.HasAllFareboxFull = ld.FullCostCentsAll >= MinFareCostCents;
@@ -2876,9 +3410,17 @@ namespace TransportStatisticsPlus
             if (ls.HasDayFarebox) ls.DayFareboxPctDirect = (float)((ld.RevCentsDay / ld.DirectCostCentsDay) * 100.0);
             ls.IsLowSampleDayFarebox = ls.HasDayFarebox && (_dayCounter < 1 || ld.DirectCostCentsDay < LowSampleFareCostCents);
 
+            ls.HasDayFareboxFull = ld.FullCostCentsDay >= MinFareCostCents;
+            if (ls.HasDayFareboxFull) ls.DayFareboxPctFull = (float)((ld.RevCentsDay / ld.FullCostCentsDay) * 100.0);
+            ls.IsLowSampleDayFareboxFull = ls.HasDayFareboxFull && (_dayCounter < 1 || ld.FullCostCentsDay < LowSampleFareCostCents);
+
             ls.HasNightFarebox = ld.DirectCostCentsNight >= MinFareCostCents;
             if (ls.HasNightFarebox) ls.NightFareboxPctDirect = (float)((ld.RevCentsNight / ld.DirectCostCentsNight) * 100.0);
             ls.IsLowSampleNightFarebox = ls.HasNightFarebox && (_dayCounter < 1 || ld.DirectCostCentsNight < LowSampleFareCostCents);
+
+            ls.HasNightFareboxFull = ld.FullCostCentsNight >= MinFareCostCents;
+            if (ls.HasNightFareboxFull) ls.NightFareboxPctFull = (float)((ld.RevCentsNight / ld.FullCostCentsNight) * 100.0);
+            ls.IsLowSampleNightFareboxFull = ls.HasNightFareboxFull && (_dayCounter < 1 || ld.FullCostCentsNight < LowSampleFareCostCents);
 
             ls.Boardings = filter == TimeFilter.Day ? ld.BoardingsDay : (filter == TimeFilter.Night ? ld.BoardingsNight : ld.BoardingsAll);
             ls.ConsecutiveSurgeDays = ld.ConsecutiveSurgeDays;
@@ -2985,23 +3527,10 @@ namespace TransportStatisticsPlus
                 }
             }
 
-            // Slow decay for transfer pairs so rerouted hubs gradually drop off
+            // Slow float decay for transfer pairs so low-frequency feeders don't vanish early via Floor(x * 0.85)
             if (tick - _lastXferDecayTick >= XferDecayIntervalTicks)
             {
                 _lastXferDecayTick = tick;
-                _tempDeadTransfers.Clear();
-                foreach (KeyValuePair<LinePairKey, TransferStatData> kv in _transfers)
-                {
-                    TransferStatData td = kv.Value;
-                    td.Day = (int)Math.Floor(td.Day * 0.85);
-                    td.Night = (int)Math.Floor(td.Night * 0.85);
-                    td.All = td.Day + td.Night;
-                    if (td.All <= 0) _tempDeadTransfers.Add(kv.Key);
-                }
-                for (int i = 0; i < _tempDeadTransfers.Count; i++)
-                {
-                    _transfers.Remove(_tempDeadTransfers[i]);
-                }
 
                 foreach (KeyValuePair<ushort, LineTrackData> kv in _lines)
                 {
@@ -3010,15 +3539,15 @@ namespace TransportStatisticsPlus
                     {
                         StopStatData sd = stops[i];
                         _tmpRemoveUShort.Clear();
-                        int hubDay = 0;
-                        int hubNight = 0;
+                        float hubDay = 0f;
+                        float hubNight = 0f;
                         foreach (KeyValuePair<ushort, TransferStatData> tk in sd.TransfersToLine)
                         {
                             TransferStatData td = tk.Value;
-                            td.Day = (int)Math.Floor(td.Day * 0.85);
-                            td.Night = (int)Math.Floor(td.Night * 0.85);
+                            td.Day *= 0.85f;
+                            td.Night *= 0.85f;
                             td.All = td.Day + td.Night;
-                            if (td.All <= 0) _tmpRemoveUShort.Add(tk.Key);
+                            if (td.All < 0.5f) _tmpRemoveUShort.Add(tk.Key);
                             else { hubDay += td.Day; hubNight += td.Night; }
                         }
                         for (int r = 0; r < _tmpRemoveUShort.Count; r++)
@@ -3081,7 +3610,11 @@ namespace TransportStatisticsPlus
             for (int i = 0; i < ld.Stops.Count; i++)
             {
                 StopStatData sd = ld.Stops[i];
-                if (sd.HeadwaysAll.Count > 0 || sd.BoredAll > 0 || sd.RecentLeftBehind.Count > 0 || sd.TransfersToLine.Count > 0) return true;
+                if (sd.HeadwaysAll.Count > 0 || sd.BoredAll > 0 || sd.RecentLeftBehind.Count > 0) return true;
+                foreach (KeyValuePair<ushort, TransferStatData> tk in sd.TransfersToLine)
+                {
+                    if (RoundTransfer(tk.Value.Day) > 0 || RoundTransfer(tk.Value.Night) > 0) return true;
+                }
             }
             for (int i = 0; i < ld.Legs.Count; i++)
             {
@@ -3220,7 +3753,7 @@ namespace TransportStatisticsPlus
                     if (!LineHasPersistableData(ld)) continue;
                     toSave.Add(ld);
                 }
-                if (toSave.Count == 0 && _transfers.Count == 0) return null;
+                if (toSave.Count == 0) return null;
 
                 using (System.IO.MemoryStream ms = new System.IO.MemoryStream())
                 using (System.IO.BinaryWriter bw = new System.IO.BinaryWriter(ms))
@@ -3315,7 +3848,7 @@ namespace TransportStatisticsPlus
                             int xferCnt = 0;
                             foreach (KeyValuePair<ushort, TransferStatData> tk in sd.TransfersToLine)
                             {
-                                if (tk.Value.Day > 0 || tk.Value.Night > 0) xferCnt++;
+                                if (RoundTransfer(tk.Value.Day) > 0 || RoundTransfer(tk.Value.Night) > 0) xferCnt++;
                             }
                             int xferLimit = Math.Min(xferCnt, 65535);
                             lw.Write((ushort)xferLimit);
@@ -3323,10 +3856,12 @@ namespace TransportStatisticsPlus
                             foreach (KeyValuePair<ushort, TransferStatData> tk in sd.TransfersToLine)
                             {
                                 if (xferW >= xferLimit) break;
-                                if (tk.Value.Day <= 0 && tk.Value.Night <= 0) continue;
+                                int xDay = RoundTransfer(tk.Value.Day);
+                                int xNight = RoundTransfer(tk.Value.Night);
+                                if (xDay <= 0 && xNight <= 0) continue;
                                 lw.Write(tk.Key);
-                                lw.Write(ClampUShort(tk.Value.Day));
-                                lw.Write(ClampUShort(tk.Value.Night));
+                                lw.Write(ClampUShort(xDay));
+                                lw.Write(ClampUShort(xNight));
                                 xferW++;
                             }
                         }
@@ -3353,12 +3888,16 @@ namespace TransportStatisticsPlus
                         bw.Write(lineMs.GetBuffer(), 0, chunkLen);
                     }
 
-                    List<KeyValuePair<LinePairKey, TransferStatData>> xList = new List<KeyValuePair<LinePairKey, TransferStatData>>();
-                    foreach (KeyValuePair<LinePairKey, TransferStatData> kv in _transfers)
+                    _tempSavedLineIds.Clear();
+                    for (int li = 0; li < writtenLines; li++) _tempSavedLineIds.Add(toSave[li].LineId);
+                    AggregateTransfersLocked(_tempTransferTotals, _tempSavedLineIds);
+
+                    List<KeyValuePair<LinePairKey, TransferTotals>> xList = new List<KeyValuePair<LinePairKey, TransferTotals>>();
+                    foreach (KeyValuePair<LinePairKey, TransferTotals> kv in _tempTransferTotals)
                     {
-                        if (kv.Value.Day > 0 || kv.Value.Night > 0) xList.Add(kv);
+                        if (RoundTransfer(kv.Value.Day) > 0 || RoundTransfer(kv.Value.Night) > 0) xList.Add(kv);
                     }
-                    xList.Sort(delegate(KeyValuePair<LinePairKey, TransferStatData> a, KeyValuePair<LinePairKey, TransferStatData> b)
+                    xList.Sort(delegate(KeyValuePair<LinePairKey, TransferTotals> a, KeyValuePair<LinePairKey, TransferTotals> b)
                     {
                         return (b.Value.Day + b.Value.Night).CompareTo(a.Value.Day + a.Value.Night);
                     });
@@ -3366,11 +3905,11 @@ namespace TransportStatisticsPlus
                     bw.Write((ushort)savePairs);
                     for (int p = 0; p < savePairs; p++)
                     {
-                        KeyValuePair<LinePairKey, TransferStatData> item = xList[p];
+                        KeyValuePair<LinePairKey, TransferTotals> item = xList[p];
                         bw.Write(item.Key.FromLine);
                         bw.Write(item.Key.ToLine);
-                        bw.Write(ClampUShort(item.Value.Day));
-                        bw.Write(ClampUShort(item.Value.Night));
+                        bw.Write(ClampUShort(RoundTransfer(item.Value.Day)));
+                        bw.Write(ClampUShort(RoundTransfer(item.Value.Night)));
                     }
 
                     bw.Flush();
@@ -3391,7 +3930,7 @@ namespace TransportStatisticsPlus
             try { data = _stagedSaveData; _stagedSaveData = null; }
             finally { System.Threading.Monitor.Exit(__lk0); }
 
-            if (data == null || data.Length < 36 || data.Length > MaxSaveBytes) return 0;
+            if (data == null || data.Length < 37 || data.Length > MaxSaveBytes) return 0;
             if (!Singleton<TransportManager>.exists || !Singleton<NetManager>.exists || !Singleton<SimulationManager>.exists) return 0;
 
             TransportManager tm = Singleton<TransportManager>.instance;
@@ -3404,9 +3943,17 @@ namespace TransportStatisticsPlus
             uint maxLbSec = (uint)Settings.LeftBehindWindowSimSeconds;
 
             int restoredCount = 0;
+            bool parseCompleted = false;
+            int newDayCounter = 0;
+            bool newHasLastIsNight = false;
+            bool newLastIsNight = false;
+            uint newLastDecayTick = nowTick;
+            uint newLastPeakDecayTick = nowTick;
+            uint newLastXferDecayTick = nowTick;
+            Dictionary<ushort, LineTrackData> newLines = new Dictionary<ushort, LineTrackData>();
+            HashSet<ushort> newRestoredIds = new HashSet<ushort>();
+            List<ushort> removeKeys = new List<ushort>();
 
-            object __lk = _lock;
-            System.Threading.Monitor.Enter(__lk);
             try
             {
                 using (System.IO.MemoryStream ms = new System.IO.MemoryStream(data))
@@ -3438,21 +3985,27 @@ namespace TransportStatisticsPlus
                     else clockOk = false;
                     if (nowTick < savedTick || nowTick - savedTick > 36000u) clockOk = false;
 
-                    _dayCounter = Math.Max(0, dayCounter);
-                    _lastGameTime = nowGt;
-                    _lastDayOfYear = nowGt.DayOfYear;
-                    _hasLastIsNight = (nightFlags & 1) != 0;
-                    _lastIsNight = (nightFlags & 2) != 0;
-                    _lastDecayTick = (clockOk && nowTick >= decayAge) ? (nowTick - decayAge) : nowTick;
-                    _lastPeakDecayTick = (clockOk && nowTick >= peakDecayAge) ? (nowTick - peakDecayAge) : nowTick;
-                    _lastXferDecayTick = (clockOk && nowTick >= xferDecayAge) ? (nowTick - xferDecayAge) : nowTick;
-                    _restoredLineIds.Clear();
+                    newDayCounter = Math.Max(0, dayCounter);
+                    newHasLastIsNight = (nightFlags & 1) != 0;
+                    newLastIsNight = (nightFlags & 2) != 0;
+                    newLastDecayTick = (clockOk && nowTick >= decayAge) ? (nowTick - decayAge) : nowTick;
+                    newLastPeakDecayTick = (clockOk && nowTick >= peakDecayAge) ? (nowTick - peakDecayAge) : nowTick;
+                    newLastXferDecayTick = (clockOk && nowTick >= xferDecayAge) ? (nowTick - xferDecayAge) : nowTick;
 
                     for (int li = 0; li < lineCount; li++)
                     {
-                        if (ms.Position + 4 > data.Length) break;
+                        // A missing chunk header or an out-of-bounds length makes the whole
+                        // stream incomplete. Do not commit the valid prefix of a truncated save.
+                        if (ms.Position > ms.Length - 4L)
+                        {
+                            throw new System.IO.InvalidDataException("Saved stats ended before line chunk " + li + " header.");
+                        }
+
                         int chunkLen = br.ReadInt32();
-                        if (chunkLen < 0 || ms.Position + chunkLen > data.Length) break;
+                        if (chunkLen < 0 || (long)chunkLen > ms.Length - ms.Position)
+                        {
+                            throw new System.IO.InvalidDataException("Saved stats contain an invalid length for line chunk " + li + ".");
+                        }
                         long chunkEnd = ms.Position + chunkLen;
 
                         if (chunkLen < 18) { ms.Position = chunkEnd; continue; }
@@ -3661,68 +4214,113 @@ namespace TransportStatisticsPlus
                         ms.Position = chunkEnd;
                         if (lineOk)
                         {
-                            _lines[lineId] = ld;
-                            _restoredLineIds.Add(lineId);
+                            newLines[lineId] = ld;
+                            newRestoredIds.Add(lineId);
                             restoredCount++;
                         }
                     }
 
-                    if (ms.Position + 2 <= data.Length)
+                    // Format v2 always writes a transfer-footer count, even when it is zero.
+                    // Validate its complete extent before treating the stream as successfully parsed.
+                    if (ver >= 2)
                     {
-                        int pairCnt = br.ReadUInt16();
-                        for (int p = 0; p < pairCnt; p++)
+                        if (ms.Position > ms.Length - 2L)
                         {
-                            if (ms.Position + 8 > data.Length) break;
-                            ushort fromLine = br.ReadUInt16();
-                            ushort toLine = br.ReadUInt16();
-                            int xDay = br.ReadUInt16();
-                            int xNight = br.ReadUInt16();
-                            if (fromLine == toLine || (xDay == 0 && xNight == 0)) continue;
-                            if (!_restoredLineIds.Contains(fromLine) || !_restoredLineIds.Contains(toLine)) continue;
-                            TransferStatData td = new TransferStatData();
-                            td.Day = xDay;
-                            td.Night = xNight;
-                            td.All = xDay + xNight;
-                            _transfers[new LinePairKey(fromLine, toLine)] = td;
+                            throw new System.IO.InvalidDataException("Saved stats are missing the transfer footer.");
                         }
+
+                        int pairCnt = br.ReadUInt16();
+                        if (pairCnt > MaxSavedTransfers)
+                        {
+                            throw new System.IO.InvalidDataException("Saved stats transfer footer exceeds the supported pair limit.");
+                        }
+
+                        long footerBytes = (long)pairCnt * 8L;
+                        if (footerBytes > ms.Length - ms.Position)
+                        {
+                            throw new System.IO.InvalidDataException("Saved stats transfer footer is truncated.");
+                        }
+                        ms.Position += footerBytes;
+
+                        if (ms.Position != ms.Length)
+                        {
+                            throw new System.IO.InvalidDataException("Saved stats contain unexpected trailing data.");
+                        }
+                    }
+                    else if (ms.Position <= ms.Length - 2L)
+                    {
+                        // Preserve the permissive v1 migration path while still rejecting a
+                        // footer whose declared records extend beyond the available data.
+                        int pairCnt = br.ReadUInt16();
+                        long footerBytes = (long)pairCnt * 8L;
+                        if (footerBytes > ms.Length - ms.Position)
+                        {
+                            throw new System.IO.InvalidDataException("Legacy saved stats transfer footer is truncated.");
+                        }
+                        ms.Position += footerBytes;
                     }
 
                     // Drop outgoing stop transfers pointing to lines that weren't restored & recompute totals
-                    foreach (KeyValuePair<ushort, LineTrackData> kv in _lines)
+                    foreach (KeyValuePair<ushort, LineTrackData> kv in newLines)
                     {
                         List<StopStatData> stops = kv.Value.Stops;
                         for (int s = 0; s < stops.Count; s++)
                         {
                             StopStatData sd = stops[s];
-                            _tmpRemoveUShort.Clear();
-                            int hubDay = 0;
-                            int hubNight = 0;
+                            removeKeys.Clear();
+                            float hubDay = 0f;
+                            float hubNight = 0f;
                             foreach (KeyValuePair<ushort, TransferStatData> tk in sd.TransfersToLine)
                             {
-                                if (!_restoredLineIds.Contains(tk.Key)) _tmpRemoveUShort.Add(tk.Key);
+                                if (!newRestoredIds.Contains(tk.Key)) removeKeys.Add(tk.Key);
                                 else { hubDay += tk.Value.Day; hubNight += tk.Value.Night; }
                             }
-                            for (int r = 0; r < _tmpRemoveUShort.Count; r++)
+                            for (int r = 0; r < removeKeys.Count; r++)
                             {
-                                sd.TransfersToLine.Remove(_tmpRemoveUShort[r]);
+                                sd.TransfersToLine.Remove(removeKeys[r]);
                             }
                             sd.HubTransfersDay = hubDay;
                             sd.HubTransfersNight = hubNight;
                             sd.HubTransfersAll = hubDay + hubNight;
                         }
                     }
+
+                    parseCompleted = true;
                 }
             }
             catch (Exception ex)
             {
                 Debug.LogWarning("[TransportStatisticsPlus] Corrupt or incompatible saved stats skipped: " + ex.Message);
             }
+
+            if (!parseCompleted)
+            {
+                return 0;
+            }
+
+            object __lk = _lock;
+            System.Threading.Monitor.Enter(__lk);
+            try
+            {
+                _dayCounter = newDayCounter;
+                _lastGameTime = nowGt;
+                _lastDayOfYear = nowGt.DayOfYear;
+                _hasLastIsNight = newHasLastIsNight;
+                _lastIsNight = newLastIsNight;
+                _lastDecayTick = newLastDecayTick;
+                _lastPeakDecayTick = newLastPeakDecayTick;
+                _lastXferDecayTick = newLastXferDecayTick;
+                _lines = newLines;
+                ClearStopGrid();
+                _stopGridDirty = true;
+                _infraLinksDirty = true;
+                LastRestoredLineCount = restoredCount;
+            }
             finally
             {
                 System.Threading.Monitor.Exit(__lk);
             }
 
-            LastRestoredLineCount = restoredCount;
             return restoredCount;
         }
 
@@ -3764,14 +4362,16 @@ namespace TransportStatisticsPlus
                     return string.Compare(a.Name, b.Name, StringComparison.OrdinalIgnoreCase);
                 });
 
-                foreach (KeyValuePair<LinePairKey, TransferStatData> kv in _transfers)
+                AggregateTransfersLocked(_tempTransferTotals, null);
+                foreach (KeyValuePair<LinePairKey, TransferTotals> kv in _tempTransferTotals)
                 {
                     LineTrackData fLine;
                     LineTrackData tLine;
                     if (!_lines.TryGetValue(kv.Key.FromLine, out fLine)) continue;
                     if (!_lines.TryGetValue(kv.Key.ToLine, out tLine)) continue;
 
-                    int count = filter == TimeFilter.Day ? kv.Value.Day : (filter == TimeFilter.Night ? kv.Value.Night : kv.Value.All);
+                    float rawCount = filter == TimeFilter.Day ? kv.Value.Day : (filter == TimeFilter.Night ? kv.Value.Night : (kv.Value.Day + kv.Value.Night));
+                    int count = RoundTransfer(rawCount);
                     if (count <= 0) continue;
 
                     TransferSnapshot ts = new TransferSnapshot();
@@ -3810,9 +4410,6 @@ namespace TransportStatisticsPlus
         public Color BadgeColor;
         public string Quote;
         public string Tooltip;
-        public ushort FocusNodeId;
-        public Vector3 FocusPos;
-        public bool HasFocus;
     }
 
     public static class QuoteEngine
@@ -3821,7 +4418,6 @@ namespace TransportStatisticsPlus
         {
             List<MayorNote> notes = new List<MayorNote>();
             PresetThresholds thr = PresetThresholds.Get(Settings.Preset);
-            string fareModeLabel = Settings.IncludeDepotUpkeep ? Strings.FareFull : Strings.FareDirect;
 
             for (int i = 0; i < snap.Lines.Count; i++)
             {
@@ -3845,9 +4441,6 @@ namespace TransportStatisticsPlus
                     n.Tooltip = string.Format(
                         "{0} left-behind events (last 30 sim min), {1} bored riders on {2}. Seen across {3} checks.",
                         ls.LeftBehind, ls.BoredTotal, ls.Name, ls.StreakOverflow);
-                    n.FocusNodeId = ls.WorstPainStopNode;
-                    n.FocusPos = ls.WorstPainPos;
-                    n.HasFocus = ls.WorstPainStopNode != 0;
                     notes.Add(n);
                     continue;
                 }
@@ -3888,9 +4481,6 @@ namespace TransportStatisticsPlus
                     n.Tooltip = string.Format(
                         "Bunching CV {0:F2} near {1} (limit {2:F2}, {3} checks).",
                         ls.BunchingCV, stopName, thr.MaxBunchingCV, ls.StreakBunching);
-                    n.FocusNodeId = ls.WorstBunchingStopNode;
-                    n.FocusPos = ls.WorstBunchingPos;
-                    n.HasFocus = ls.WorstBunchingStopNode != 0;
                     notes.Add(n);
                     continue;
                 }
@@ -3934,49 +4524,51 @@ namespace TransportStatisticsPlus
                     continue;
                 }
 
-                // 6) Multi-day ridership trends
-                if (ls.ConsecutiveSurgeDays >= 2)
+                // 6) Multi-day ridership trends (calendar-day totals only apply under Time: All)
+                if (Settings.Filter == TimeFilter.All)
                 {
-                    MayorNote n = new MayorNote();
-                    n.LineId = ls.LineId;
-                    n.Severity = 1;
-                    n.BadgeText = "UP";
-                    n.BadgeColor = new Color32(90, 185, 224, 255);
-                    n.Quote = Pick(Strings.SurgeLines, seedBase + 67)
-                        .Replace("{line}", ls.Name)
-                        .Replace("{pct}", Mathf.RoundToInt(Mathf.Abs(ls.TrendPct)).ToString())
-                        .Replace("{prev}", Mathf.RoundToInt(ls.TrendPrevAvg).ToString())
-                        .Replace("{now}", Mathf.RoundToInt(ls.TrendNowAvg).ToString());
-                    n.Tooltip = string.Format(
-                        "+{0:F0}% daily ridership for {1} consecutive days.",
-                        ls.TrendPct, ls.ConsecutiveSurgeDays);
-                    notes.Add(n);
-                    continue;
-                }
-                if (ls.ConsecutiveDropDays >= 2)
-                {
-                    MayorNote n = new MayorNote();
-                    n.LineId = ls.LineId;
-                    n.Severity = 1;
-                    n.BadgeText = "DOWN";
-                    n.BadgeColor = new Color32(150, 155, 195, 255);
-                    n.Quote = Pick(Strings.DropLines, seedBase + 71)
-                        .Replace("{line}", ls.Name)
-                        .Replace("{pct}", Mathf.RoundToInt(Mathf.Abs(ls.TrendPct)).ToString())
-                        .Replace("{prev}", Mathf.RoundToInt(ls.TrendPrevAvg).ToString())
-                        .Replace("{now}", Mathf.RoundToInt(ls.TrendNowAvg).ToString());
-                    n.Tooltip = string.Format(
-                        "{0:F0}% ridership dip for {1} consecutive days.",
-                        ls.TrendPct, ls.ConsecutiveDropDays);
-                    notes.Add(n);
-                    continue;
+                    if (ls.ConsecutiveSurgeDays >= 2)
+                    {
+                        MayorNote n = new MayorNote();
+                        n.LineId = ls.LineId;
+                        n.Severity = 1;
+                        n.BadgeText = "UP";
+                        n.BadgeColor = new Color32(90, 185, 224, 255);
+                        n.Quote = Pick(Strings.SurgeLines, seedBase + 67)
+                            .Replace("{line}", ls.Name)
+                            .Replace("{pct}", Mathf.RoundToInt(Mathf.Abs(ls.TrendPct)).ToString())
+                            .Replace("{prev}", Mathf.RoundToInt(ls.TrendPrevAvg).ToString())
+                            .Replace("{now}", Mathf.RoundToInt(ls.TrendNowAvg).ToString());
+                        n.Tooltip = string.Format(
+                            "+{0:F0}% daily ridership for {1} consecutive days.",
+                            ls.TrendPct, ls.ConsecutiveSurgeDays);
+                        notes.Add(n);
+                        continue;
+                    }
+                    if (ls.ConsecutiveDropDays >= 2)
+                    {
+                        MayorNote n = new MayorNote();
+                        n.LineId = ls.LineId;
+                        n.Severity = 1;
+                        n.BadgeText = "DOWN";
+                        n.BadgeColor = new Color32(150, 155, 195, 255);
+                        n.Quote = Pick(Strings.DropLines, seedBase + 71)
+                            .Replace("{line}", ls.Name)
+                            .Replace("{pct}", Mathf.RoundToInt(Mathf.Abs(ls.TrendPct)).ToString())
+                            .Replace("{prev}", Mathf.RoundToInt(ls.TrendPrevAvg).ToString())
+                            .Replace("{now}", Mathf.RoundToInt(ls.TrendNowAvg).ToString());
+                        n.Tooltip = string.Format(
+                            "{0:F0}% ridership dip for {1} consecutive days.",
+                            ls.TrendPct, ls.ConsecutiveDropDays);
+                        notes.Add(n);
+                        continue;
+                    }
                 }
 
                 // 7) Farebox highlights
-                bool isLowFb = Settings.IncludeDepotUpkeep ? ls.IsLowSampleFareboxFull : ls.IsLowSampleFareboxDirect;
-                if (snap.CurrentDayIndex >= 1 && ls.HasFarebox && !isLowFb)
+                if (snap.CurrentDayIndex >= 1 && ls.HasFarebox && !ls.IsLowSampleFareboxDirect)
                 {
-                    float fb = Settings.IncludeDepotUpkeep ? ls.FareboxPctFull : ls.FareboxPctDirect;
+                    float fb = ls.FareboxPctDirect;
                     if (fb >= thr.FiscalHighPct && ls.Boardings >= 30)
                     {
                         MayorNote n = new MayorNote();
@@ -3986,9 +4578,8 @@ namespace TransportStatisticsPlus
                         n.BadgeColor = new Color32(86, 189, 130, 255);
                         n.Quote = Pick(Strings.FiscalGoodLines, seedBase + 83)
                             .Replace("{line}", ls.Name)
-                            .Replace("{fb}", Mathf.RoundToInt(fb).ToString())
-                            .Replace("{fareMode}", fareModeLabel);
-                        n.Tooltip = string.Format("{0:F0}% farebox recovery ({1}).", fb, fareModeLabel);
+                            .Replace("{fb}", Mathf.RoundToInt(fb).ToString());
+                        n.Tooltip = string.Format("{0:F0}% farebox recovery (vehicles).", fb);
                         notes.Add(n);
                         continue;
                     }
@@ -4001,9 +4592,8 @@ namespace TransportStatisticsPlus
                         n.BadgeColor = new Color32(165, 135, 200, 255);
                         n.Quote = Pick(Strings.FiscalLowLines, seedBase + 89)
                             .Replace("{line}", ls.Name)
-                            .Replace("{fb}", Mathf.RoundToInt(fb).ToString())
-                            .Replace("{fareMode}", fareModeLabel);
-                        n.Tooltip = string.Format("{0:F0}% farebox recovery ({1}). Common on quieter feeders.", fb, fareModeLabel);
+                            .Replace("{fb}", Mathf.RoundToInt(fb).ToString());
+                        n.Tooltip = string.Format("{0:F0}% farebox recovery (vehicles). Common on quieter feeders.", fb);
                         notes.Add(n);
                         continue;
                     }
@@ -4060,13 +4650,21 @@ namespace TransportStatisticsPlus
     public static class UUIBridge
     {
         public static bool IsRegistered = false;
+        private static object _uuiButtonObj = null;
         private static UIComponent _uuiButton = null;
+        private static System.Reflection.PropertyInfo _uuiActiveProp = null;
+        private static System.Reflection.MethodInfo _uuiActiveMethod = null;
+        private static bool _syncingUui = false;
         private static Texture2D _iconTexture = null;
 
         public static void TryRegister()
         {
             IsRegistered = false;
+            _uuiButtonObj = null;
             _uuiButton = null;
+            _uuiActiveProp = null;
+            _uuiActiveMethod = null;
+            _syncingUui = false;
 
             try
             {
@@ -4083,6 +4681,7 @@ namespace TransportStatisticsPlus
                 Texture2D icon = _iconTexture;
                 Action<bool> onToggle = delegate(bool active)
                 {
+                    if (_syncingUui || StatsWindowUI.IsVisible == active) return;
                     StatsWindowUI.SetVisible(active);
                 };
 
@@ -4131,7 +4730,9 @@ namespace TransportStatisticsPlus
                         }
 
                         object res = m.Invoke(null, args);
+                        _uuiButtonObj = res;
                         _uuiButton = res as UIComponent;
+                        CacheActiveSetter(res);
                         IsRegistered = true;
                         Debug.Log("[TransportStatisticsPlus] Registered UUI button via " + helpersType.FullName + ".RegisterCustomButton (" + ps.Length + " params).");
                         return;
@@ -4155,6 +4756,105 @@ namespace TransportStatisticsPlus
             }
         }
 
+        private static void CacheActiveSetter(object btnObj)
+        {
+            _uuiActiveProp = null;
+            _uuiActiveMethod = null;
+            if (btnObj == null)
+            {
+                Debug.Log("[TransportStatisticsPlus] UUI button handle is null; active-state sync disabled.");
+                return;
+            }
+
+            Type t = btnObj.GetType();
+            System.Reflection.BindingFlags flags = System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Instance;
+
+            string[] propNames = new string[] { "IsPressed", "IsActive", "Pressed", "Active", "isPressed", "isActive" };
+            for (int i = 0; i < propNames.Length; i++)
+            {
+                System.Reflection.PropertyInfo pi = t.GetProperty(propNames[i], flags);
+                if (pi != null && pi.PropertyType == typeof(bool) && pi.CanWrite && pi.GetSetMethod(false) != null)
+                {
+                    _uuiActiveProp = pi;
+                    Debug.Log("[TransportStatisticsPlus] UUI button type: " + t.FullName + " (active property: " + pi.Name + ")");
+                    return;
+                }
+            }
+
+            string[] methodNames = new string[] { "SetIsPressed", "SetIsActive", "SetPressed", "SetActive" };
+            for (int i = 0; i < methodNames.Length; i++)
+            {
+                System.Reflection.MethodInfo mi = t.GetMethod(methodNames[i], flags, null, new Type[] { typeof(bool) }, null);
+                if (mi != null)
+                {
+                    _uuiActiveMethod = mi;
+                    Debug.Log("[TransportStatisticsPlus] UUI button type: " + t.FullName + " (active method: " + mi.Name + ")");
+                    return;
+                }
+            }
+
+            System.Text.StringBuilder members = new System.Text.StringBuilder();
+            System.Reflection.PropertyInfo[] props = t.GetProperties(flags);
+            for (int i = 0; i < props.Length; i++)
+            {
+                if (props[i].PropertyType != typeof(bool)) continue;
+                if (members.Length > 0) members.Append(", ");
+                members.Append(props[i].Name);
+                members.Append(props[i].CanWrite ? "{set}" : "{get}");
+            }
+            System.Reflection.MethodInfo[] meths = t.GetMethods(flags);
+            for (int i = 0; i < meths.Length; i++)
+            {
+                System.Reflection.ParameterInfo[] mps = meths[i].GetParameters();
+                if (mps.Length == 1 && mps[0].ParameterType == typeof(bool))
+                {
+                    if (members.Length > 0) members.Append(", ");
+                    members.Append(meths[i].Name);
+                    members.Append("(bool)");
+                }
+            }
+            Debug.Log("[TransportStatisticsPlus] UUI button type: " + t.FullName + " (no active-state setter matched; bool members: " + (members.Length > 0 ? members.ToString() : "none") + ")");
+        }
+
+        public static void SyncActiveState(bool active)
+        {
+            if (!IsRegistered || _uuiButtonObj == null || _syncingUui) return;
+            if (_uuiActiveProp == null && _uuiActiveMethod == null) return;
+
+            _syncingUui = true;
+            try
+            {
+                if (_uuiActiveProp != null)
+                {
+                    if (_uuiActiveProp.CanRead)
+                    {
+                        try
+                        {
+                            object cur = _uuiActiveProp.GetValue(_uuiButtonObj, null);
+                            if (cur is bool && (bool)cur == active) return;
+                        }
+                        catch { }
+                    }
+                    _uuiActiveProp.SetValue(_uuiButtonObj, active, null);
+                }
+                else if (_uuiActiveMethod != null)
+                {
+                    _uuiActiveMethod.Invoke(_uuiButtonObj, new object[] { active });
+                }
+            }
+            catch (Exception ex)
+            {
+                if (Settings.VerboseLog)
+                {
+                    Debug.LogWarning("[TransportStatisticsPlus] Failed to sync UUI active state: " + ex.Message);
+                }
+            }
+            finally
+            {
+                _syncingUui = false;
+            }
+        }
+
         public static void Unregister()
         {
             if (_uuiButton != null)
@@ -4163,6 +4863,10 @@ namespace TransportStatisticsPlus
                 catch { }
                 _uuiButton = null;
             }
+            _uuiButtonObj = null;
+            _uuiActiveProp = null;
+            _uuiActiveMethod = null;
+            _syncingUui = false;
             if (_iconTexture != null)
             {
                 try { UnityEngine.Object.Destroy(_iconTexture); }
@@ -4422,7 +5126,7 @@ namespace TransportStatisticsPlus
                 private static void OnCloseButtonClick(UIComponent c, UIMouseEventParameter p) { SetVisible(false); }
         private static void OnMayorTabClick() { _selectedLineId = 0; _tab = MainTab.Mayor; RequestRefresh(); }
         private static void OnAnalystTabClick() { _selectedLineId = 0; _tab = MainTab.Analyst; RequestRefresh(); }
-        private static void OnPresetClick() { Settings.Preset = (PresetType)(((int)Settings.Preset + 1) % 3); Settings.Save(); RequestRefresh(); }
+        private static void OnPresetClick() { Settings.Preset = (PresetType)(((int)Settings.Preset + 1) % 3); Settings.Save(); StatsCollector.ResetStreaks(); RequestRefresh(); }
         private static void OnFilterClick() { Settings.Filter = (TimeFilter)(((int)Settings.Filter + 1) % 3); Settings.Save(); RequestRefresh(); }
         private static void OnRefreshClick() { RequestRefresh(); }
 
@@ -4590,7 +5294,22 @@ namespace TransportStatisticsPlus
             p.Use();
         }
         private static void OnFallbackMouseDown(UIComponent c, UIMouseEventParameter p) { if ((p.buttons & UIMouseButton.Left) == 0) return; _fallbackMouseDown = true; _fallbackDragged = false; _fallbackDownScreenPos = p.position; if (_fallbackBtn != null) _fallbackStartRelPos = _fallbackBtn.relativePosition; }
-        private static void OnFallbackMouseMove(UIComponent c, UIMouseEventParameter p) { if (!_fallbackMouseDown || _fallbackBtn == null) return; if ((p.buttons & UIMouseButton.Left) == 0) { _fallbackMouseDown = false; return; } Vector2 d = p.position - _fallbackDownScreenPos; if (!_fallbackDragged && d.magnitude < 5f) return; _fallbackDragged = true; Vector2 s = UIView.GetAView().GetScreenResolution(); float nx = Mathf.Clamp(_fallbackStartRelPos.x + d.x, 0f, Mathf.Max(0f, s.x - _fallbackBtn.width)); float ny = Mathf.Clamp(_fallbackStartRelPos.y - d.y, 0f, Mathf.Max(0f, s.y - _fallbackBtn.height)); _fallbackBtn.relativePosition = new Vector3(nx, ny, 0f); }
+        private static void OnFallbackMouseMove(UIComponent c, UIMouseEventParameter p)
+        {
+            if (!_fallbackMouseDown || _fallbackBtn == null) return;
+            if ((p.buttons & UIMouseButton.Left) == 0) { _fallbackMouseDown = false; return; }
+            Vector2 d = p.position - _fallbackDownScreenPos;
+            if (!_fallbackDragged && d.magnitude < 5f) return;
+            _fallbackDragged = true;
+            UIView view = UIView.GetAView();
+            if (view == null) return;
+            Vector2 s = view.GetScreenResolution();
+            float scaleX = s.x / Mathf.Max(1f, (float)Screen.width);
+            float scaleY = s.y / Mathf.Max(1f, (float)Screen.height);
+            float nx = Mathf.Clamp(_fallbackStartRelPos.x + d.x * scaleX, 0f, Mathf.Max(0f, s.x - _fallbackBtn.width));
+            float ny = Mathf.Clamp(_fallbackStartRelPos.y - d.y * scaleY, 0f, Mathf.Max(0f, s.y - _fallbackBtn.height));
+            _fallbackBtn.relativePosition = new Vector3(nx, ny, 0f);
+        }
         private static void OnFallbackMouseUp(UIComponent c, UIMouseEventParameter p)
         {
             _fallbackMouseDown = false;
@@ -4648,13 +5367,6 @@ namespace TransportStatisticsPlus
             private readonly Vector3 _pos;
             public StopFocusBinder(ushort nodeId, Vector3 pos) { _nodeId = nodeId; _pos = pos; }
             public void Run() { FocusStop(_nodeId, _pos); }
-        }
-        private sealed class VehicleFocusBinder
-        {
-            private readonly ushort _vid;
-            private readonly Vector3 _pos;
-            public VehicleFocusBinder(ushort vid, Vector3 pos) { _vid = vid; _pos = pos; }
-            public void OnClick(UIComponent c, UIMouseEventParameter p) { FocusVehicle(_vid, _pos); }
         }
         private sealed class NodeFocusBinder
         {
@@ -4714,18 +5426,37 @@ namespace TransportStatisticsPlus
 
         public static void SavePositions()
         {
+            UIView view = UIView.GetAView();
+            Vector2 res = view != null ? view.GetScreenResolution() : Vector2.zero;
+            bool hasRes = view != null && res.x > 0f && res.y > 0f;
             bool changed = false;
             if (_fallbackBtn != null)
             {
-                Settings.FallbackBtnX = _fallbackBtn.relativePosition.x;
-                Settings.FallbackBtnY = _fallbackBtn.relativePosition.y;
+                float fbX = _fallbackBtn.relativePosition.x;
+                float fbY = _fallbackBtn.relativePosition.y;
+                if (hasRes)
+                {
+                    fbX = Mathf.Clamp(fbX, 0f, Mathf.Max(0f, res.x - _fallbackBtn.width));
+                    fbY = Mathf.Clamp(fbY, 0f, Mathf.Max(0f, res.y - _fallbackBtn.height));
+                    _fallbackBtn.relativePosition = new Vector3(fbX, fbY, 0f);
+                }
+                Settings.FallbackBtnX = fbX;
+                Settings.FallbackBtnY = fbY;
                 Settings.HasFallbackPos = true;
                 changed = true;
             }
             if (_root != null)
             {
-                Settings.WindowX = _root.relativePosition.x;
-                Settings.WindowY = _root.relativePosition.y;
+                float wx = _root.relativePosition.x;
+                float wy = _root.relativePosition.y;
+                if (hasRes)
+                {
+                    wx = Mathf.Clamp(wx, 0f, Mathf.Max(0f, res.x - _root.width));
+                    wy = Mathf.Clamp(wy, 0f, Mathf.Max(0f, res.y - _root.height));
+                    _root.relativePosition = new Vector3(wx, wy, 0f);
+                }
+                Settings.WindowX = wx;
+                Settings.WindowY = wy;
                 Settings.HasWindowPos = true;
                 changed = true;
             }
@@ -4748,6 +5479,7 @@ namespace TransportStatisticsPlus
             if (_root == null) return;
             if (!vis) { HideComponentTooltip(_root); SavePositions(); }
             _root.isVisible = vis;
+            UUIBridge.SyncActiveState(vis);
             if (vis)
             {
                 _root.BringToFront();
@@ -4886,7 +5618,9 @@ namespace TransportStatisticsPlus
             hint.verticalAlignment = UIVerticalAlignment.Middle;
             hint.textScale = 0.76f;
             hint.textColor = new Color32(180, 195, 212, 255);
-            hint.text = "Hover a row for numbers, click to open that line.";
+            hint.text = Settings.Filter == TimeFilter.All
+                ? "Hover a row for numbers, click to open that line."
+                : "Hover a row for numbers, click to open that line. Ridership trends appear under Time: All.";
 
             _columnHeaderBar.isVisible = false;
             SetBodyHeight(422f);
@@ -4981,8 +5715,8 @@ namespace TransportStatisticsPlus
             AddColHeader(Strings.ColMode, 62f, UIHorizontalAlignment.Center, "Transit mode.");
             AddColHeader(Strings.ColSpeed, 84f, UIHorizontalAlignment.Right, Strings.TipColSpeed);
             AddColHeader(Strings.ColHeadway, 76f, UIHorizontalAlignment.Right, Strings.TipColHeadway);
-            AddColHeader(Strings.ColBunching, 78f, UIHorizontalAlignment.Right, Strings.TipColBunching);
-            AddColHeader(Strings.ColPeakLoad, 80f, UIHorizontalAlignment.Right, Strings.TipColPeakLoad);
+            AddColHeader(Strings.ColBunching, 78f, UIHorizontalAlignment.Right, Strings.BunchingTooltip());
+            AddColHeader(Strings.ColPeakLoad, 80f, UIHorizontalAlignment.Right, Strings.PeakLoadTooltip());
             AddColHeader(Strings.ColLeftBehind, 92f, UIHorizontalAlignment.Right, Strings.TipColLeftBehind);
             AddColHeader(Strings.ColFarebox, 78f, UIHorizontalAlignment.Right, Strings.TipColFarebox);
 
@@ -5011,7 +5745,8 @@ namespace TransportStatisticsPlus
                 UIPanel lineCell = row.AddUIComponent<UIPanel>();
                 lineCell.size = new Vector2(212f, 22f);
                 lineCell.autoSize = false;
-                TsplusSetTooltip(lineCell, "Click to open line details.");
+                lineCell.clipChildren = true;
+                TsplusSetTooltip(lineCell, ls.Name + "\nClick to open line details.");
 
                 UIPanel swatch = lineCell.AddUIComponent<UIPanel>();
                 swatch.backgroundSprite = "EmptySprite";
@@ -5024,11 +5759,12 @@ namespace TransportStatisticsPlus
                 nameLbl.autoSize = false;
                 nameLbl.size = new Vector2(194f, 22f);
                 nameLbl.relativePosition = new Vector3(16f, 0f);
-                nameLbl.text = ls.Name;
+                nameLbl.text = TruncateText(ls.Name, 194f, 0.72f);
                 nameLbl.textScale = 0.72f;
                 nameLbl.textColor = new Color32(235, 240, 245, 255);
                 nameLbl.textAlignment = UIHorizontalAlignment.Left;
                 nameLbl.verticalAlignment = UIVerticalAlignment.Middle;
+                nameLbl.wordWrap = false;
                 nameLbl.isInteractive = false;
                 ForwardClick(lineCell, openLine);
 
@@ -5045,17 +5781,18 @@ namespace TransportStatisticsPlus
 
                 Color bCol = !ls.HasBunching ? MutedCol() : (ls.BunchingCV > thr.MaxBunchingCV ? BadRed() : GoodGreen());
                 string bText = ls.HasBunching ? (ls.BunchingCV.ToString("F2") + (ls.TotalHeadwayGaps < 8 ? "*" : "")) : "—";
-                string bTip = ls.HasBunching ? Strings.TipColBunching : (ls.ActiveVehicles < 2 ? "Only 1 vehicle on this line, so it can't bunch." : Strings.TipWarmupBunching);
+                string bTip = ls.HasBunching ? Strings.BunchingTooltip() : (ls.ActiveVehicles < 2 ? "Only 1 vehicle on this line, so it can't bunch." : Strings.TipWarmupBunching);
                 ForwardClick(AddCell(row, bText, 78f, UIHorizontalAlignment.Right, bCol, bTip), openLine);
 
                 Color pkCol = !ls.HasPeakLoad ? MutedCol() : (ls.PeakLoad >= 0.95f ? BadRed() : (ls.PeakLoad >= 0.70f ? WarnAmber() : GoodGreen()));
-                ForwardClick(AddCell(row, ls.HasPeakLoad ? (Mathf.RoundToInt(ls.PeakLoad * 100f) + "%") : "—", 80f, UIHorizontalAlignment.Right, pkCol, ls.HasPeakLoad ? ("Busiest stretch: " + ls.PeakLegLabel + "\n" + Strings.TipColPeakLoad) : Strings.TipColPeakLoad), openLine);
+                string pkTip = Strings.PeakLoadTooltip();
+                ForwardClick(AddCell(row, ls.HasPeakLoad ? (Mathf.RoundToInt(ls.PeakLoad * 100f) + "%") : "—", 80f, UIHorizontalAlignment.Right, pkCol, ls.HasPeakLoad ? ("Busiest stretch: " + ls.PeakLegLabel + "\n" + pkTip) : pkTip), openLine);
 
                 Color lbCol = ls.LeftBehind > 0 ? BadRed() : MutedCol();
                 ForwardClick(AddCell(row, ls.LeftBehind.ToString(), 92f, UIHorizontalAlignment.Right, lbCol, Strings.TipColLeftBehind), openLine);
 
-                float fbVal = Settings.IncludeDepotUpkeep ? ls.FareboxPctFull : ls.FareboxPctDirect;
-                bool fbLow = Settings.IncludeDepotUpkeep ? ls.IsLowSampleFareboxFull : ls.IsLowSampleFareboxDirect;
+                float fbVal = ls.FareboxPctDirect;
+                bool fbLow = ls.IsLowSampleFareboxDirect;
                 Color fbCol = !ls.HasFarebox ? MutedCol() : (fbVal >= thr.FiscalHighPct ? GoodGreen() : (fbVal <= thr.FiscalLowPct ? WarnAmber() : TextCol()));
                 string fbText = ls.HasFarebox ? (Mathf.RoundToInt(fbVal) + "%" + (fbLow ? "*" : "")) : "—";
                 ForwardClick(AddCell(row, fbText, 78f, UIHorizontalAlignment.Right, fbCol, Strings.TipColFarebox), openLine);
@@ -5091,9 +5828,9 @@ namespace TransportStatisticsPlus
                 row.autoLayoutDirection = LayoutDirection.Horizontal;
                 row.autoLayoutPadding = new RectOffset(2, 2, 2, 2);
 
-                AddCell(row, ts.FromName, 290f, UIHorizontalAlignment.Left, TextCol(), "Origin line");
+                AddTruncatedCell(row, ts.FromName, 290f, UIHorizontalAlignment.Left, TextCol(), ts.FromName + "\nOrigin line", null);
                 AddCell(row, "→", 36f, UIHorizontalAlignment.Center, MutedCol(), "");
-                AddCell(row, ts.ToName, 290f, UIHorizontalAlignment.Left, TextCol(), "Destination line");
+                AddTruncatedCell(row, ts.ToName, 290f, UIHorizontalAlignment.Left, TextCol(), ts.ToName + "\nDestination line", null);
                 AddCell(row, ts.Count.ToString(), 160f, UIHorizontalAlignment.Right, new Color32(92, 185, 224, 255), "");
                 WireWheel(row);
             }
@@ -5130,8 +5867,8 @@ namespace TransportStatisticsPlus
                 Vector3 pos = sp.Position;
                 Action focusAction = new StopFocusBinder(nId, pos).Run;
 
-                ForwardClick(AddCell(row, sp.LineName, 175f, UIHorizontalAlignment.Left, TextCol(), ""), focusAction);
-                ForwardClick(AddCell(row, sp.StopLabel, 205f, UIHorizontalAlignment.Left, TextCol(), "Click to jump to stop."), focusAction);
+                AddTruncatedCell(row, sp.LineName, 175f, UIHorizontalAlignment.Left, TextCol(), sp.LineName, focusAction);
+                AddTruncatedCell(row, sp.StopLabel, 205f, UIHorizontalAlignment.Left, TextCol(), sp.StopLabel + "\nClick to jump to stop.", focusAction);
                 ForwardClick(AddCell(row, sp.LeftBehind.ToString(), 100f, UIHorizontalAlignment.Right, sp.LeftBehind > 0 ? BadRed() : MutedCol(), ""), focusAction);
                 ForwardClick(AddCell(row, sp.Bored.ToString(), 80f, UIHorizontalAlignment.Right, sp.Bored > 0 ? WarnAmber() : MutedCol(), ""), focusAction);
                 ForwardClick(AddCell(row, sp.Waiting.ToString(), 80f, UIHorizontalAlignment.Right, TextCol(), ""), focusAction);
@@ -5153,10 +5890,12 @@ namespace TransportStatisticsPlus
 
             UILabel lineTitle = _subTabBar.AddUIComponent<UILabel>();
             lineTitle.autoSize = false;
-            lineTitle.size = new Vector2(310f, 24f);
+            lineTitle.size = new Vector2(400f, 24f);
             lineTitle.verticalAlignment = UIVerticalAlignment.Middle;
             lineTitle.textScale = 0.88f;
             lineTitle.textColor = new Color32(238, 244, 250, 255);
+            lineTitle.wordWrap = false;
+            lineTitle.clipChildren = true;
 
             ushort openLineId = ls.LineId;
             MakeBtn(_subTabBar, "Line Info", 100f, 24f, "Open the built-in line info window.", new LineInfoBinder(openLineId).Run);
@@ -5254,11 +5993,11 @@ namespace TransportStatisticsPlus
             cmpTitle.textColor = new Color32(220, 230, 242, 255);
             WireWheel(cmpTitle);
 
-            AddComparisonRowCells(cmpCard, "Metric", "Day", "Night", "All", true);
-            UILabel[] cmpSpd  = AddComparisonRowCells(cmpCard, "Speed", "", "", "", false);
-            UILabel[] cmpHw   = AddComparisonRowCells(cmpCard, "Headway", "", "", "", false);
-            UILabel[] cmpLoad = AddComparisonRowCells(cmpCard, "Peak Load", "", "", "", false);
-            UILabel[] cmpRec  = AddComparisonRowCells(cmpCard, "Farebox", "", "", "", false);
+            AddComparisonRowCells(cmpCard, "Metric", "Day", "Night", "All", true, "");
+            UILabel[] cmpSpd  = AddComparisonRowCells(cmpCard, "Speed", "", "", "", false, "");
+            UILabel[] cmpHw   = AddComparisonRowCells(cmpCard, "Headway", "", "", "", false, "");
+            UILabel[] cmpLoad = AddComparisonRowCells(cmpCard, "Peak Load", "", "", "", false, "");
+            UILabel[] cmpRec  = AddComparisonRowCells(cmpCard, "Farebox", "", "", "", false, Strings.TipColFarebox);
 
             // 3) Per-Stop List
             UILabel stopHeader = _bodyScroll.AddUIComponent<UILabel>();
@@ -5286,13 +6025,13 @@ namespace TransportStatisticsPlus
                 Action focusStop = new NodeFocusBinder(nodeId).Run;
 
                 UILabel[] cells = new UILabel[6];
-                cells[0] = AddCell(row, ss.Label, 220f, UIHorizontalAlignment.Left, TextCol(), "Click to jump to stop #" + (ss.StopIndex + 1));
+                cells[0] = AddTruncatedCell(row, ss.Label, 220f, UIHorizontalAlignment.Left, TextCol(), ss.Label + "\nClick to jump to stop #" + (ss.StopIndex + 1), focusStop);
                 cells[1] = AddCell(row, "", 105f, UIHorizontalAlignment.Left, TextCol(), Strings.TipColHeadway);
                 cells[2] = AddCell(row, "", 95f, UIHorizontalAlignment.Left, TextCol(), "Waiting riders near this stop.");
                 cells[3] = AddCell(row, "", 120f, UIHorizontalAlignment.Left, MutedCol(), Strings.TipColLeftBehind);
                 cells[4] = AddCell(row, "", 95f, UIHorizontalAlignment.Left, MutedCol(), "Riders close to giving up on waiting.");
                 cells[5] = AddCell(row, "", 125f, UIHorizontalAlignment.Right, new Color32(92, 185, 224, 255), "");
-                for (int c = 0; c < 6; c++) ForwardClick(cells[c], focusStop);
+                for (int c = 1; c < 6; c++) ForwardClick(cells[c], focusStop);
 
                 WireWheel(row);
                 row.eventClick += new ActionClickBinder(focusStop, true).OnClick;
@@ -5325,7 +6064,9 @@ namespace TransportStatisticsPlus
         {
             if (!_ddCache.IsValidFor(ls)) return;
 
-            SetTextIfChanged(_ddCache.TitleLabel, ls.Name + "  (" + ls.ModeName + " \u2022 " + ls.ActiveVehicles + " veh \u2022 " + Strings.FormatDistance(ls.TotalLengthMeters) + ")");
+            string fullTitle = ls.Name + "  (" + ls.ModeName + " \u2022 " + ls.ActiveVehicles + " veh \u2022 " + Strings.FormatDistance(ls.TotalLengthMeters) + ")";
+            SetTextIfChanged(_ddCache.TitleLabel, TruncateText(fullTitle, 400f, 0.88f));
+            TsplusSetTooltip(_ddCache.TitleLabel, fullTitle);
 
             _ddCache.PainBinder.NodeId = ls.WorstPainStopNode;
             _ddCache.PainBinder.Pos = ls.WorstPainPos;
@@ -5411,29 +6152,22 @@ namespace TransportStatisticsPlus
             // Comparison rows (4 distinct rows, clear wording)
             SetTextIfChanged(_ddCache.CmpSpd[0], ls.HasDaySpeed ? Strings.FormatSpeed(ls.DaySpeedKmh) : "\u2014 (collecting)");
             SetTextIfChanged(_ddCache.CmpSpd[1], ls.HasNightSpeed ? Strings.FormatSpeed(ls.NightSpeedKmh) : "\u2014 (collecting)");
-            SetTextIfChanged(_ddCache.CmpSpd[2], ls.HasAllSpeed ? (Strings.FormatSpeed(ls.AllSpeedKmh) + (ls.CompletedLegs < 6 ? "*" : "")) : "warming up");
+            SetTextIfChanged(_ddCache.CmpSpd[2], ls.HasAllSpeed ? (Strings.FormatSpeed(ls.AllSpeedKmh) + (ls.CompletedLegsAll < 6 ? "*" : "")) : "warming up");
 
             SetTextIfChanged(_ddCache.CmpHw[0], ls.HasDayHeadway ? (ls.DayHeadwayMin.ToString("F1") + " min") : "\u2014 (collecting)");
             SetTextIfChanged(_ddCache.CmpHw[1], ls.HasNightHeadway ? (ls.NightHeadwayMin.ToString("F1") + " min") : "\u2014 (collecting)");
-            SetTextIfChanged(_ddCache.CmpHw[2], ls.HasAllHeadway ? (ls.AllHeadwayMin.ToString("F1") + " min" + (ls.TotalHeadwayGaps < 6 ? "*" : "")) : "warming up");
+            SetTextIfChanged(_ddCache.CmpHw[2], ls.HasAllHeadway ? (ls.AllHeadwayMin.ToString("F1") + " min" + (ls.TotalHeadwayGapsAll < 6 ? "*" : "")) : "warming up");
 
             SetTextIfChanged(_ddCache.CmpLoad[0], ls.HasDayPeakLoad ? (Mathf.RoundToInt(ls.DayPeakLoad * 100f) + "%") : "\u2014 (collecting)");
             SetTextIfChanged(_ddCache.CmpLoad[1], ls.HasNightPeakLoad ? (Mathf.RoundToInt(ls.NightPeakLoad * 100f) + "%") : "\u2014 (collecting)");
-            SetTextIfChanged(_ddCache.CmpLoad[2], ls.HasPeakLoad ? (Mathf.RoundToInt(ls.PeakLoad * 100f) + "% busiest stretch") : "warming up");
+            SetTextIfChanged(_ddCache.CmpLoad[2], ls.HasAllPeakLoad ? (Mathf.RoundToInt(ls.AllPeakLoad * 100f) + "% busiest stretch") : "warming up");
 
-            string dayRec = ls.HasDayFarebox ? (Mathf.RoundToInt(ls.DayFareboxPctDirect) + "%" + (ls.IsLowSampleDayFarebox ? "*" : "")) : "\u2014 (collecting)";
-            string nightRec = ls.HasNightFarebox ? (Mathf.RoundToInt(ls.NightFareboxPctDirect) + "%" + (ls.IsLowSampleNightFarebox ? "*" : "")) : "\u2014 (collecting)";
-            string allRec;
-            if (ls.HasAllFareboxDirect || ls.HasAllFareboxFull)
-            {
-                string dStr = ls.HasAllFareboxDirect ? (Mathf.RoundToInt(ls.AllFareboxPctDirect) + "%" + (ls.IsLowSampleAllFareboxDirect ? "*" : "")) : "\u2014";
-                string fStr = ls.HasAllFareboxFull ? (Mathf.RoundToInt(ls.AllFareboxPctFull) + "%" + (ls.IsLowSampleAllFareboxFull ? "*" : "")) : "\u2014";
-                allRec = dStr + "  (w/ depots: " + fStr + ")";
-            }
-            else
-            {
-                allRec = "collecting";
-            }
+            string dayRec = FormatFareboxPair(ls.HasDayFarebox, ls.DayFareboxPctDirect, ls.IsLowSampleDayFarebox,
+                                              ls.HasDayFareboxFull, ls.DayFareboxPctFull, ls.IsLowSampleDayFareboxFull);
+            string nightRec = FormatFareboxPair(ls.HasNightFarebox, ls.NightFareboxPctDirect, ls.IsLowSampleNightFarebox,
+                                                ls.HasNightFareboxFull, ls.NightFareboxPctFull, ls.IsLowSampleNightFareboxFull);
+            string allRec = FormatFareboxPair(ls.HasAllFareboxDirect, ls.AllFareboxPctDirect, ls.IsLowSampleAllFareboxDirect,
+                                              ls.HasAllFareboxFull, ls.AllFareboxPctFull, ls.IsLowSampleAllFareboxFull);
             SetTextIfChanged(_ddCache.CmpRec[0], dayRec);
             SetTextIfChanged(_ddCache.CmpRec[1], nightRec);
             SetTextIfChanged(_ddCache.CmpRec[2], allRec);
@@ -5443,7 +6177,8 @@ namespace TransportStatisticsPlus
             {
                 StopSnapshot ss = ls.Stops[i];
                 UILabel[] cells = _ddCache.StopCells[i];
-                SetTextIfChanged(cells[0], ss.Label);
+                SetTextIfChanged(cells[0], TruncateText(ss.Label, 220f, 0.72f));
+                TsplusSetTooltip(cells[0].parent, ss.Label + "\nClick to jump to stop #" + (ss.StopIndex + 1));
                 SetTextIfChanged(cells[1], "Headway: " + (ss.HasHeadway ? (ss.AvgHeadwayMin.ToString("F1") + "m") : "\u2014"));
                 SetTextIfChanged(cells[2], "Waiting: " + ss.Waiting);
                 SetTextIfChanged(cells[3], "Left behind: " + ss.LeftBehind);
@@ -5452,7 +6187,7 @@ namespace TransportStatisticsPlus
                 SetTextColorIfChanged(cells[4], ss.Bored > 0 ? WarnAmber() : MutedCol());
                 SetTextIfChanged(cells[5], "Transfers: " + ss.HubTransfers);
                 string xferTip = (string.IsNullOrEmpty(ss.TransferBreakdown) ? "No transfers recorded yet." : ss.TransferBreakdown) +
-                    "\n\nRiders switching lines within 3 sim min and 450 m.";
+                    "\n\n" + Strings.TipTransfers;
                 TsplusSetTooltip(cells[5], xferTip);
             }
         }
@@ -5488,7 +6223,7 @@ namespace TransportStatisticsPlus
             child.eventClick += new ActionClickBinder(onClick, true).OnClick;
         }
 
-        private static UILabel[] AddComparisonRowCells(UIPanel parent, string c0, string c1, string c2, string c3, bool isHeader)
+        private static UILabel[] AddComparisonRowCells(UIPanel parent, string c0, string c1, string c2, string c3, bool isHeader, string tip)
         {
             UIPanel row = parent.AddUIComponent<UIPanel>();
             row.size = new Vector2(parent.width - 16f, 20f);
@@ -5497,11 +6232,19 @@ namespace TransportStatisticsPlus
             row.autoLayoutPadding = new RectOffset(2, 2, 0, 0);
             WireWheel(row);
             Color col = isHeader ? (Color)(new Color32(175, 192, 210, 255)) : (Color)(TextCol());
-            AddCell(row, c0, 220f, UIHorizontalAlignment.Left, col, "");
-            UILabel l1 = AddCell(row, c1, 145f, UIHorizontalAlignment.Left, col, "");
-            UILabel l2 = AddCell(row, c2, 145f, UIHorizontalAlignment.Left, col, "");
-            UILabel l3 = AddCell(row, c3, 260f, UIHorizontalAlignment.Left, col, "");
+            AddCell(row, c0, 140f, UIHorizontalAlignment.Left, col, tip);
+            UILabel l1 = AddCell(row, c1, 210f, UIHorizontalAlignment.Left, col, tip);
+            UILabel l2 = AddCell(row, c2, 210f, UIHorizontalAlignment.Left, col, tip);
+            UILabel l3 = AddCell(row, c3, 218f, UIHorizontalAlignment.Left, col, tip);
             return new UILabel[] { l1, l2, l3 };
+        }
+
+        private static string FormatFareboxPair(bool hasDir, float dirPct, bool dirLow, bool hasFull, float fullPct, bool fullLow)
+        {
+            if (!hasDir && !hasFull) return "\u2014 (collecting)";
+            string dStr = hasDir ? (Mathf.RoundToInt(dirPct) + "%" + (dirLow ? "*" : "")) : "\u2014";
+            string fStr = hasFull ? (Mathf.RoundToInt(fullPct) + "%" + (fullLow ? "*" : "")) : "\u2014";
+            return dStr + " (w/ infra: " + fStr + ")";
         }
 
         private static UIButton MakeBtn(UIPanel parent, string text, float w, float h, string tooltip, Action onClick)
@@ -5540,6 +6283,68 @@ namespace TransportStatisticsPlus
             l.tooltip = tip;
         }
 
+        private static string TruncateText(string text, float maxWidthPx, float textScale)
+        {
+            if (string.IsNullOrEmpty(text)) return "";
+            float avail = Math.Max(8f, maxWidthPx - 6f);
+            float basePx = 8.2f * textScale;
+            float total = 0f;
+            for (int i = 0; i < text.Length; i++)
+            {
+                total += CharWidthFactor(text[i]) * basePx;
+                if (total > avail)
+                {
+                    float ellipsisPx = 3f * 0.55f * basePx;
+                    float budget = Math.Max(0f, avail - ellipsisPx);
+                    float used = 0f;
+                    int end = 0;
+                    while (end < text.Length)
+                    {
+                        float w = CharWidthFactor(text[end]) * basePx;
+                        if (used + w > budget) break;
+                        used += w;
+                        end++;
+                    }
+                    if (end > 0 && char.IsHighSurrogate(text[end - 1])) end--;
+                    return end > 0 ? (text.Substring(0, end).TrimEnd() + "...") : "...";
+                }
+            }
+            return text;
+        }
+
+        private static float CharWidthFactor(char c)
+        {
+            if (c >= '\u2E80') return 1.75f;
+            if (c == 'W' || c == 'M' || c == 'm' || c == 'w' || c == '@' || c == '%') return 1.45f;
+            if (c == 'i' || c == 'l' || c == 'I' || c == '1' || c == '.' || c == ',' || c == ':' || c == ';' || c == '!' || c == ' ' || c == '|' || c == 'f' || c == 't' || c == 'r' || c == 'j') return 0.55f;
+            if (char.IsUpper(c)) return 1.15f;
+            return 0.90f;
+        }
+
+        private static UILabel AddTruncatedCell(UIPanel row, string fullText, float w, UIHorizontalAlignment align, Color col, string tip, Action onClick)
+        {
+            UIPanel cell = row.AddUIComponent<UIPanel>();
+            cell.size = new Vector2(w, 22f);
+            cell.autoSize = false;
+            cell.clipChildren = true;
+            if (!string.IsNullOrEmpty(tip)) TsplusSetTooltip(cell, tip);
+            WireWheel(cell);
+            if (onClick != null) ForwardClick(cell, onClick);
+
+            UILabel lbl = cell.AddUIComponent<UILabel>();
+            lbl.autoSize = false;
+            lbl.size = new Vector2(w, 22f);
+            lbl.relativePosition = Vector3.zero;
+            lbl.text = TruncateText(fullText, w, 0.72f);
+            lbl.textScale = 0.72f;
+            lbl.textColor = col;
+            lbl.textAlignment = align;
+            lbl.verticalAlignment = UIVerticalAlignment.Middle;
+            lbl.wordWrap = false;
+            lbl.isInteractive = false;
+            return lbl;
+        }
+
         private static UILabel AddCell(UIPanel row, string text, float w, UIHorizontalAlignment align, Color col, string tip)
         {
             UILabel l = row.AddUIComponent<UILabel>();
@@ -5550,6 +6355,8 @@ namespace TransportStatisticsPlus
             l.textColor = col;
             l.textAlignment = align;
             l.verticalAlignment = UIVerticalAlignment.Middle;
+            l.wordWrap = false;
+            l.clipChildren = true;
             if (!string.IsNullOrEmpty(tip)) l.tooltip = tip;
             WireWheel(l);
             return l;
