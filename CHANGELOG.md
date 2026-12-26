@@ -28,3 +28,12 @@
 - Added a one-time warning when a line exceeds 256 stops (where topology walks and serialization truncate/skip it).
 - Passed `TimeFilter` inside `FullSnapshot` so `QuoteEngine.GenerateNotes(snap)` matches the rendered snapshot rather than reading `Settings.Filter` directly.
 - Updated `RenderMayorView` to use measured `UILabel.height` for card sizing and wired `onClick` handlers on `From`/`To` cells in `RenderAnalystTransfers`.
+
+## v0.2.0 — 2026-12-26
+- Added city-wide transport analytics with network-level statistics, district rankings, financial metrics, and car dependency indicators.
+- Added historical charts with selectable metrics for boardings, net profit, transfers, and left-behind events.
+- Added CSV export functionality for statistical data.
+- Added line search by name or ID and sortable columns to improve navigation across larger transport networks.
+- Expanded financial analysis and historical performance tracking.
+- Reworked UI navigation, chart controls, tooltips, and layout consistency.
+- Improved statistics accuracy, simulation-thread performance, and save-data reliability.
