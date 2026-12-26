@@ -18,3 +18,13 @@
 - Fixed stale incoming transfer references after line topology changes and recalculate affected hub transfer totals.
 - Clear pending alight records associated with outdated line topology.
 - Added a `uint` wraparound guard to `PruneRecentLeftBehindEvents` to prevent tick-age underflow.
+
+## v0.1.9 — 2026-12-26
+- Reset trend streak counters (`ConsecutiveSurgeDays`, `ConsecutiveDropDays`, `LastTrend*`) on preset changes in `StatsCollector.ResetStreaks()` to prevent stale alerts (or recompute from the 14-day `History` ring buffer).
+- Fixed `DecayMetricsIfDue()` boardings decay asymmetry by decoupling cumulative boardings from decaying farebox windows or decaying on a consistent time basis.
+- Refined left-behind detection on shared curbs (+3.5 m) to reduce false positives and flag co-located stops in `Problem Stops`.
+- Bumped save format to v3: dropped the unused `MaxSavedTransfers` footer (retaining v1/v2 migration readers), reused a single scratch list during serialization to avoid per-stop allocations, and stored transfer counts as float/fixed-point to eliminate `RoundTransfer()` drift across save/reload cycles.
+- Reduced sim-thread overhead by moving `PruneRecentLeftBehindEvents` to `StepSlow`, throttling `ScanDepotUpkeep()` to ~1800–3600 ticks unless line/building counts change, and clamping `StepFast` cost accrual spikes to a ceiling rather than resetting `deltaTicks` to `16u`.
+- Added a one-time warning when a line exceeds 256 stops (where topology walks and serialization truncate/skip it).
+- Passed `TimeFilter` inside `FullSnapshot` so `QuoteEngine.GenerateNotes(snap)` matches the rendered snapshot rather than reading `Settings.Filter` directly.
+- Updated `RenderMayorView` to use measured `UILabel.height` for card sizing and wired `onClick` handlers on `From`/`To` cells in `RenderAnalystTransfers`.
