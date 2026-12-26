@@ -1,19 +1,25 @@
 # Transport Statistics+
 
-Read-only public transit statistics, route load strips, transfer counts, and per-save rolling history for **Cities: Skylines**.
-No Harmony patches and no simulation overrides. Safe to add or remove mid-save, and designed to sit alongside line managers like Improved Public Transport 4 or Transport Lines Manager.
+Read-only public transit analytics, route load visualization, financial statistics, transfer tracking, and historical data for **Cities: Skylines**.
+
+No Harmony patches or simulation overrides. Safe to add or remove mid-save, and designed to coexist with line managers such as Improved Public Transport 4 and Transport Lines Manager.
 
 ## Features
-- **Summary tab:** Recurring line notes (crowding, bunching, slow speeds, left-behind events, and multi-day ridership trends).
-- **Stats tab:** Line table with speed, headway, bunching CV, peak load, left-behind counts, and farebox recovery (`Day` / `Night` / `All`).
-- **Line Drill-Down:** Color-coded route load strip with live vehicle dots (click any dot or stop to focus the camera).
-- **Transfers & Problem Stops:** Tracks riders transferring within 3 sim minutes / 450 m and stops where riders are getting left behind or timing out.
-- **Save persistence:** Compact per-city rolling history saved inside your `.crp`.
-- **Hotkey & UI:** `Ctrl+Shift+T` to toggle. Optional UnifiedUI support, plus a draggable fallback button.
+- **Summary:** Recurring alerts for crowding, bunching, slow speeds, excessive headways, left-behind riders, and multi-day ridership trends.
+- **City Analytics:** Network-wide transport statistics, district rankings, financial performance, and car dependency indicators.
+- **Line Statistics:** Searchable, sortable line table with speed, headway, bunching CV, peak load, left-behind counts, and farebox recovery (`Day` / `Night` / `All`).
+- **Historical Charts:** Visualize boardings, net profit, transfers, and left-behind events over time.
+- **Line Drill-Down:** Color-coded route load strips with interactive live vehicle markers and stops.
+- **Transfers & Problem Stops:** Inter-line transfer tracking, shared-curb indicators, and passenger waiting statistics.
+- **CSV Export:** Export collected statistics for external analysis.
+- **Save Persistence:** Compact per-city rolling history stored inside `.crp` files, with legacy save-format migration.
+- **Customization:** Configurable analysis presets, time filters, and UI settings.
+- **Hotkey & UI:** `Ctrl+Shift+T` to toggle. Optional UnifiedUI integration and a draggable fallback button.
 
 ## Building from source
-Requires Windows with .NET Framework 3.5 (`csc.exe`) and a local Cities: Skylines install.
+Requires Windows with .NET Framework 3.5 (`csc.exe`) and a local Cities: Skylines installation.
 
 ```powershell
-.\build.ps1            # builds TransportStatisticsPlus.dll
-.\build.ps1 -Install   # also copies it to Addons\Mods\TransportStatisticsPlus
+.\build.ps1           # Builds TransportStatisticsPlus.dll
+.\build.ps1 -Install  # Also installs to Addons\Mods\TransportStatisticsPlus
+```
