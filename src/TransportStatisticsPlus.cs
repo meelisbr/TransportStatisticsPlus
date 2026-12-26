@@ -14,7 +14,7 @@ namespace TransportStatisticsPlus
     public static class Strings
     {
 public const string ModName = "Transport Statistics+";
-        public const string ModVersion = "v0.1.8";
+        public const string ModVersion = "v0.1.9";
         public const string ModDescription = "Read-only line stats, bunching/load heat-maps, transfer counts, and saved rolling history.";
 
         public const string TabMayor = "Summary";
@@ -107,7 +107,7 @@ public const string ModName = "Transport Statistics+";
 
         public const string TipStopPain =
             "Stops with left-behind events or riders close to giving up (wait counter >= 230/255).\n" +
-            "At shared curbs, riders waiting for another line can trigger a left-behind count (waiting counts update every ~2 sim seconds).";
+            "Shared curbs are tagged; waiting riders are assigned to their nearest stop to reduce cross-line false positives.";
 
         public const string TipWarmupSpeed = "Waiting for at least 3 completed stop-to-stop legs (depot trips excluded).";
         public const string TipWarmupHeadway = "Waiting for at least 2 departures at a stop on this line.";
@@ -1058,6 +1058,8 @@ public const string ModName = "Transport Statistics+";
         public int BoredNight = 0;
 
         public int CurrentWaiting = 0;
+        public List<ushort> WaitingInstances = new List<ushort>(4);
+        public bool IsCoLocated = false;
         public float HubTransfersAll = 0f;
         public float HubTransfersDay = 0f;
         public float HubTransfersNight = 0f;
@@ -1276,6 +1278,7 @@ public const string ModName = "Transport Statistics+";
         public int Waiting;
         public int LeftBehind;
         public int Bored;
+        public bool IsCoLocated;
         public int HubTransfers;
         public string TransferBreakdown;
     }
@@ -1411,6 +1414,7 @@ public const string ModName = "Transport Statistics+";
         public int Waiting;
         public float AvgHeadwayMin;
         public bool HasHeadway;
+        public bool IsCoLocated;
         public Vector3 Position;
         public int PainScore;
     }
@@ -1418,6 +1422,7 @@ public const string ModName = "Transport Statistics+";
     public class FullSnapshot
     {
         public int CurrentDayIndex;
+        public TimeFilter Filter;
         public List<LineSnapshot> Lines = new List<LineSnapshot>();
         public List<TransferSnapshot> TopTransfers = new List<TransferSnapshot>();
         public List<StopPainSnapshot> StopPain = new List<StopPainSnapshot>();
@@ -1460,8 +1465,9 @@ public const string ModName = "Transport Statistics+";
         private static List<ushort> _tempDeadKeys = new List<ushort>();
         private static List<uint> _tempDeadCitizens = new List<uint>();
         private static Dictionary<LinePairKey, TransferTotals> _tempTransferTotals = new Dictionary<LinePairKey, TransferTotals>();
-        private static HashSet<ushort> _tempSavedLineIds = new HashSet<ushort>();
+        private static HashSet<ushort> _warnedLongStopLines = new HashSet<ushort>();
         private const float StopGridCellSize = 40f;
+        public const float SharedCurbDistanceMeters = 3.5f;
         private static Dictionary<long, List<StopStatData>> _stopGrid = new Dictionary<long, List<StopStatData>>();
         private static List<List<StopStatData>> _stopGridPool = new List<List<StopStatData>>();
         private static bool _stopGridDirty = true;
@@ -1471,11 +1477,13 @@ public const string ModName = "Transport Statistics+";
 
         public const string SaveDataKey = "TransportStatisticsPlus_v1";
         private const uint SaveMagic = 0x54535031u; // "TSP1"
-        private const ushort SaveFormatVersion = 2;
+        private const ushort SaveFormatVersion = 3;
         public static int LastSaveBytes = 0;
         public static int LastRestoredLineCount = 0;
         private const int MaxSaveBytes = 4 * 1024 * 1024;
-        private const int MaxSavedTransfers = 512;
+        private const int MaxSavedTransfers = 512; // Legacy v2 footer validation only.
+        private const uint MaxUpkeepAccrualDeltaTicks = 4096u; // Cap catch-up to one economy week.
+        private const uint DepotScanIntervalTicks = 1800u; // ~30 sim seconds.
         private const uint PeakDecayIntervalTicks = 8192u;    // ~2.2 sim min
         private const uint FiscalDecayIntervalTicks = 16384u; // ~4.5 sim min
         private const uint XferDecayIntervalTicks = 32768u;   // ~9 sim min
@@ -1484,9 +1492,12 @@ public const string ModName = "Transport Statistics+";
         private static readonly List<float> _tmpF1 = new List<float>(16);
         private static readonly List<float> _tmpF2 = new List<float>(16);
         private static readonly List<ushort> _tmpRemoveUShort = new List<ushort>();
+        private static readonly List<LeftBehindEvent> _tmpLeftBehindEvents = new List<LeftBehindEvent>(32);
 
         private static uint _lastFastTick = 0u;
         private static uint _lastDepotScanTick = 0u;
+        private static int _lastDepotScanLineCount = -1;
+        private static int _lastDepotScanBuildingCount = -1;
         private static uint _lastMetaTick = 0u;
         private static uint _lastStreakTick = 0u;
         private static uint _lastPeakDecayTick = 0u;
@@ -1506,7 +1517,7 @@ public const string ModName = "Transport Statistics+";
                 _vehicles.Clear();
                 _lastAlights.Clear();
                 _tempTransferTotals.Clear();
-                _tempSavedLineIds.Clear();
+                _warnedLongStopLines.Clear();
                 _depotMaintByBuilding.Clear();
                 _depotSubByBuilding.Clear();
                 _stationMaintByRootSub.Clear();
@@ -1528,6 +1539,8 @@ public const string ModName = "Transport Statistics+";
                 _stopGridDirty = true;
                 _lastFastTick = 0u;
                 _lastDepotScanTick = 0u;
+                _lastDepotScanLineCount = -1;
+                _lastDepotScanBuildingCount = -1;
                 _lastMetaTick = 0u;
                 _lastStreakTick = 0u;
                 _lastPeakDecayTick = 0u;
@@ -1553,6 +1566,11 @@ public const string ModName = "Transport Statistics+";
                     ld.StreaksAll.Reset();
                     ld.StreaksDay.Reset();
                     ld.StreaksNight.Reset();
+                    ld.ConsecutiveSurgeDays = 0;
+                    ld.ConsecutiveDropDays = 0;
+                    ld.LastTrendPct = 0f;
+                    ld.LastTrendPrevAvg = 0f;
+                    ld.LastTrendNowAvg = 0f;
                 }
                 _lastStreakTick = 0u;
             }
@@ -1587,6 +1605,7 @@ public const string ModName = "Transport Statistics+";
                 for (int i = 0; i < stops.Count; i++)
                 {
                     StopStatData sd = stops[i];
+                    sd.IsCoLocated = false;
                     int cx = Mathf.FloorToInt(sd.Position.x / StopGridCellSize);
                     int cz = Mathf.FloorToInt(sd.Position.z / StopGridCellSize);
                     long key = GridKey(cx, cz);
@@ -1606,6 +1625,41 @@ public const string ModName = "Transport Statistics+";
                         _stopGrid[key] = bucket;
                     }
                     bucket.Add(sd);
+                }
+            }
+
+            // Flag stops shared by different lines so Problem Stops can explain potentially
+            // ambiguous platform-level waiting. Only nearby grid cells need to be inspected.
+            float sharedSq = SharedCurbDistanceMeters * SharedCurbDistanceMeters;
+            foreach (KeyValuePair<long, List<StopStatData>> kv in _stopGrid)
+            {
+                List<StopStatData> stops = kv.Value;
+                for (int i = 0; i < stops.Count; i++)
+                {
+                    StopStatData sd = stops[i];
+                    int cx = Mathf.FloorToInt(sd.Position.x / StopGridCellSize);
+                    int cz = Mathf.FloorToInt(sd.Position.z / StopGridCellSize);
+                    bool found = false;
+                    for (int dx = -1; dx <= 1 && !found; dx++)
+                    {
+                        for (int dz = -1; dz <= 1 && !found; dz++)
+                        {
+                            List<StopStatData> nearby;
+                            if (!_stopGrid.TryGetValue(GridKey(cx + dx, cz + dz), out nearby)) continue;
+                            for (int n = 0; n < nearby.Count; n++)
+                            {
+                                StopStatData other = nearby[n];
+                                if (other == sd || other.LineId == sd.LineId) continue;
+                                if ((other.Position - sd.Position).sqrMagnitude <= sharedSq)
+                                {
+                                    sd.IsCoLocated = true;
+                                    other.IsCoLocated = true;
+                                    found = true;
+                                    break;
+                                }
+                            }
+                        }
+                    }
                 }
             }
         }
@@ -1646,6 +1700,13 @@ public const string ModName = "Transport Statistics+";
             }
         }
 
+        private static void WarnLongStopLineOnce(ushort lineId, string lineName)
+        {
+            if (!_warnedLongStopLines.Add(lineId)) return;
+            string name = string.IsNullOrEmpty(lineName) ? ("line #" + lineId) : lineName;
+            Debug.LogWarning("[TransportStatisticsPlus] " + name + " exceeds 256 stops. TS+ tracks only the first 256 stops; the remaining route stops are omitted from metrics and saved history.");
+        }
+
         public static void StepFast(uint tick)
         {
             if (!Singleton<TransportManager>.exists ||
@@ -1663,7 +1724,7 @@ public const string ModName = "Transport Statistics+";
             bool isNight = sm.m_isNightTime;
             uint deltaTicks = (_lastFastTick == 0u || tick < _lastFastTick) ? 16u : (tick - _lastFastTick);
             _lastFastTick = tick;
-            if (deltaTicks > 600u) deltaTicks = 16u;
+            if (deltaTicks > MaxUpkeepAccrualDeltaTicks) deltaTicks = MaxUpkeepAccrualDeltaTicks;
 
             // CS1 EconomyManager charges upkeep every 256 ticks (16x per 4,096-tick economy week).
             // Using economy ticks stays accurate even when Real Time or calendar-speed mods are active.
@@ -1687,7 +1748,6 @@ public const string ModName = "Transport Statistics+";
                     AdvanceDayBuckets();
                 }
 
-                PruneRecentLeftBehindEvents(tick);
                 DecayMetricsIfDue(tick);
 
                 // Clear per-phase departure baseline when Day/Night flips so cross-cycle gaps don't skew headways
@@ -1997,8 +2057,16 @@ public const string ModName = "Transport Statistics+";
                     _lastAlights.Remove(_tempDeadCitizens[i]);
                 }
 
-                // Refresh depot maintenance totals every ~5s
-                if (_lastDepotScanTick == 0u || tick < _lastDepotScanTick || tick - _lastDepotScanTick >= 300u)
+                // Recent overflow events only need pruning on the slower ~2s cadence.
+                PruneRecentLeftBehindEvents(tick);
+
+                // Building slots are expensive to scan. Refresh every ~30s, or immediately
+                // when the live transport-line/building counts change.
+                int buildingCountHint = GetBuildingCountHint();
+                bool depotCountsChanged = _lines.Count != _lastDepotScanLineCount ||
+                    (buildingCountHint >= 0 && buildingCountHint != _lastDepotScanBuildingCount);
+                if (!_hasScannedDepots || depotCountsChanged || _lastDepotScanTick == 0u ||
+                    tick < _lastDepotScanTick || tick - _lastDepotScanTick >= DepotScanIntervalTicks)
                 {
                     _lastDepotScanTick = tick;
                     ScanDepotUpkeep();
@@ -2025,7 +2093,11 @@ public const string ModName = "Transport Statistics+";
                 foreach (KeyValuePair<ushort, LineTrackData> kv in _lines)
                 {
                     List<StopStatData> stops = kv.Value.Stops;
-                    for (int i = 0; i < stops.Count; i++) stops[i].CurrentWaiting = 0;
+                    for (int i = 0; i < stops.Count; i++)
+                    {
+                        stops[i].CurrentWaiting = 0;
+                        stops[i].WaitingInstances.Clear();
+                    }
                 }
                 if (_stopGridDirty)
                 {
@@ -2052,11 +2124,10 @@ public const string ModName = "Transport Statistics+";
                     StopStatData nearest = FindStopsNear(pos, 32f, 3.5f, _tempCoLocatedStops);
                     if (nearest == null) continue;
 
-                    // Credit waiting count to co-located stops on the same curb so shared platforms don't hide overflow
-                    for (int s = 0; s < _tempCoLocatedStops.Count; s++)
-                    {
-                        _tempCoLocatedStops[s].CurrentWaiting++;
-                    }
+                    // Assign each waiting rider to only the nearest stop. Crediting every nearby
+                    // stop duplicates shared-curb riders across multiple lines.
+                    nearest.CurrentWaiting++;
+                    nearest.WaitingInstances.Add(instanceId);
 
                     // Keep boredom counts on the single closest stop to avoid inflating citywide totals
                     if (ci.m_waitCounter >= 230)
@@ -2276,6 +2347,12 @@ public const string ModName = "Transport Statistics+";
             }
         }
 
+        private static int GetBuildingCountHint()
+        {
+            if (!Singleton<BuildingManager>.exists) return -1;
+            return Singleton<BuildingManager>.instance.m_buildingCount;
+        }
+
         private static void ScanDepotUpkeep()
         {
             _depotMaintByBuilding.Clear();
@@ -2344,6 +2421,9 @@ public const string ModName = "Transport Statistics+";
                 _lastInfraLinkSig = combinedSig;
                 RebuildStationLineLinks(bBuf);
             }
+
+            _lastDepotScanLineCount = _lines.Count;
+            _lastDepotScanBuildingCount = GetBuildingCountHint();
         }
 
         private static StopStatData FindStopsNear(Vector3 pos, float maxDistMeters, float coLocatedMarginMeters, List<StopStatData> coLocatedOut)
@@ -2469,11 +2549,12 @@ public const string ModName = "Transport Statistics+";
             }
         }
 
-        private static int ComputeTopologySignature(ushort firstStop, NetNode[] nodeBuf, out int stopCount, out ushort firstOut, out ushort lastOut)
+        private static int ComputeTopologySignature(ushort firstStop, NetNode[] nodeBuf, out int stopCount, out ushort firstOut, out ushort lastOut, out bool exceedsStopLimit)
         {
             stopCount = 0;
             firstOut = 0;
             lastOut = 0;
+            exceedsStopLimit = false;
             if (firstStop == 0 || firstStop >= nodeBuf.Length) return 0;
 
             int hash = 17;
@@ -2491,6 +2572,7 @@ public const string ModName = "Transport Statistics+";
                 cur = next;
                 safety++;
             }
+            exceedsStopLimit = safety >= 256 && cur != 0 && cur < nodeBuf.Length;
             return hash;
         }
 
@@ -2590,7 +2672,9 @@ public const string ModName = "Transport Statistics+";
             ushort firstStop = tl.m_stops;
             int stopCount;
             ushort sigFirst, sigLast;
-            int hash = ComputeTopologySignature(firstStop, nodeBuf, out stopCount, out sigFirst, out sigLast);
+            bool exceedsStopLimit;
+            int hash = ComputeTopologySignature(firstStop, nodeBuf, out stopCount, out sigFirst, out sigLast, out exceedsStopLimit);
+            if (exceedsStopLimit) WarnLongStopLineOnce(ld.LineId, ld.Name);
 
             if (stopCount < 2) return;
             if (hash == ld.TopologyHash && ld.Stops.Count == stopCount) return;
@@ -2625,6 +2709,50 @@ public const string ModName = "Transport Statistics+";
             }
         }
 
+
+        private static bool HasRemainingWaitersAtStop(StopStatData stop)
+        {
+            if (stop == null || stop.WaitingInstances.Count == 0 || !Singleton<CitizenManager>.exists) return false;
+
+            // A topology edit can dirty the grid between StepSlow passes. Rebuild once before
+            // this event-driven verification so the nearest-stop assignment is current.
+            if (_stopGridDirty)
+            {
+                _stopGridDirty = false;
+                RebuildStopGrid();
+            }
+
+            CitizenInstance[] instances = Singleton<CitizenManager>.instance.m_instances.m_buffer;
+            for (int i = 0; i < stop.WaitingInstances.Count; i++)
+            {
+                ushort instanceId = stop.WaitingInstances[i];
+                if (instanceId == 0 || instanceId >= instances.Length) continue;
+
+                CitizenInstance ci = instances[instanceId];
+                if ((ci.m_flags & CitizenInstance.Flags.Created) == 0 ||
+                    (ci.m_flags & CitizenInstance.Flags.Deleted) != 0 ||
+                    (ci.m_flags & CitizenInstance.Flags.WaitingTransport) == 0) continue;
+
+                StopStatData nearest = FindStopsNear(ci.GetLastFramePosition(), 32f, 0f, _tempCoLocatedStops);
+                if (nearest == stop)
+                {
+                    bool sharedCurbTie = false;
+                    for (int n = 0; n < _tempCoLocatedStops.Count; n++)
+                    {
+                        StopStatData tied = _tempCoLocatedStops[n];
+                        if (tied != stop && tied.LineId != stop.LineId)
+                        {
+                            sharedCurbTie = true;
+                            break;
+                        }
+                    }
+                    // If the rider is exactly equidistant from different lines' stops,
+                    // their intended line is unknowable from the game state: don't guess.
+                    if (!sharedCurbTie) return true;
+                }
+            }
+            return false;
+        }
 
         private static void ProcessVehicle(
             LineTrackData ld,
@@ -2865,8 +2993,9 @@ public const string ModName = "Transport Statistics+";
                             sd.LastDepartureTickDay = tick;
                         }
 
-                        // Left-behind / overflow check: departed at capacity while riders remained waiting
-                        if (maxPax > 0 && curPax >= maxPax && sd.CurrentWaiting > 0)
+                        // Left-behind / overflow check: re-check the live waiter set at departure.
+                        // CurrentWaiting is only a periodic snapshot and can be stale after boarding.
+                        if (maxPax > 0 && curPax >= maxPax && sd.CurrentWaiting > 0 && HasRemainingWaitersAtStop(sd))
                         {
                             sd.RecentLeftBehind.Enqueue(new LeftBehindEvent(tick, isNight));
                             sd.LeftBehindAll++;
@@ -3343,6 +3472,7 @@ public const string ModName = "Transport Statistics+";
                     sds.StopNodeId = sd.StopNodeId;
                     sds.Label = sd.Label;
                     sds.Waiting = sd.CurrentWaiting;
+                    sds.IsCoLocated = sd.IsCoLocated;
                     sds.HubTransfers = RoundTransfer(xfers);
                     sds.TransferBreakdown = BuildTransferBreakdownLocked(sd, filter);
                     sds.LeftBehind = lb;
@@ -3371,6 +3501,7 @@ public const string ModName = "Transport Statistics+";
                     sp.LeftBehind = lb;
                     sp.Bored = br;
                     sp.Waiting = sd.CurrentWaiting;
+                    sp.IsCoLocated = sd.IsCoLocated;
                     sp.HasHeadway = hasHw;
                     sp.AvgHeadwayMin = avgHw;
                     sp.Position = sd.Position;
@@ -3490,7 +3621,7 @@ public const string ModName = "Transport Statistics+";
                 }
             }
 
-            // Soft-decay fiscal/boarding totals (only once safely above the low-sample floor) and bored counts
+            // Soft-decay fiscal rolling totals (only once safely above the low-sample floor) and bored counts
             if (tick - _lastDecayTick >= FiscalDecayIntervalTicks)
             {
                 _lastDecayTick = tick;
@@ -3511,9 +3642,6 @@ public const string ModName = "Transport Statistics+";
                         ld.FullCostCentsNight *= 0.85;
                         ld.FullCostCentsAll = ld.FullCostCentsDay + ld.FullCostCentsNight;
 
-                        ld.BoardingsDay = (int)Math.Floor(ld.BoardingsDay * 0.85);
-                        ld.BoardingsNight = (int)Math.Floor(ld.BoardingsNight * 0.85);
-                        ld.BoardingsAll = ld.BoardingsDay + ld.BoardingsNight;
                     }
 
                     List<StopStatData> stops = ld.Stops;
@@ -3613,7 +3741,7 @@ public const string ModName = "Transport Statistics+";
                 if (sd.HeadwaysAll.Count > 0 || sd.BoredAll > 0 || sd.RecentLeftBehind.Count > 0) return true;
                 foreach (KeyValuePair<ushort, TransferStatData> tk in sd.TransfersToLine)
                 {
-                    if (RoundTransfer(tk.Value.Day) > 0 || RoundTransfer(tk.Value.Night) > 0) return true;
+                    if (tk.Value != null && (tk.Value.Day > 0f || tk.Value.Night > 0f)) return true;
                 }
             }
             for (int i = 0; i < ld.Legs.Count; i++)
@@ -3749,7 +3877,12 @@ public const string ModName = "Transport Statistics+";
                 foreach (KeyValuePair<ushort, LineTrackData> kv in _lines)
                 {
                     LineTrackData ld = kv.Value;
-                    if (ld.Stops.Count < 2 || ld.Stops.Count > 256 || ld.Legs.Count != ld.Stops.Count) continue;
+                    if (ld.Stops.Count > 256)
+                    {
+                        WarnLongStopLineOnce(ld.LineId, ld.Name);
+                        continue;
+                    }
+                    if (ld.Stops.Count < 2 || ld.Legs.Count != ld.Stops.Count) continue;
                     if (!LineHasPersistableData(ld)) continue;
                     toSave.Add(ld);
                 }
@@ -3829,17 +3962,17 @@ public const string ModName = "Transport Statistics+";
                             WriteHeadways(lw, sd.HeadwaysDay, 8);
                             WriteHeadways(lw, sd.HeadwaysNight, 8);
 
-                            List<LeftBehindEvent> validLb = new List<LeftBehindEvent>();
+                            _tmpLeftBehindEvents.Clear();
                             foreach (LeftBehindEvent ev in sd.RecentLeftBehind)
                             {
-                                if (nowTick >= ev.Tick && nowTick - ev.Tick <= maxLbTicks) validLb.Add(ev);
+                                if (nowTick >= ev.Tick && nowTick - ev.Tick <= maxLbTicks) _tmpLeftBehindEvents.Add(ev);
                             }
-                            int lbStart = Math.Max(0, validLb.Count - 255);
-                            int lbCnt = validLb.Count - lbStart;
+                            int lbStart = Math.Max(0, _tmpLeftBehindEvents.Count - 255);
+                            int lbCnt = _tmpLeftBehindEvents.Count - lbStart;
                             lw.Write((byte)lbCnt);
                             for (int e = 0; e < lbCnt; e++)
                             {
-                                LeftBehindEvent ev = validLb[lbStart + e];
+                                LeftBehindEvent ev = _tmpLeftBehindEvents[lbStart + e];
                                 uint ageSec = (nowTick - ev.Tick) / (uint)Settings.TicksPerSimSecond;
                                 lw.Write(ClampUShort((int)ageSec));
                                 lw.Write((byte)(ev.IsNight ? 1 : 0));
@@ -3848,7 +3981,10 @@ public const string ModName = "Transport Statistics+";
                             int xferCnt = 0;
                             foreach (KeyValuePair<ushort, TransferStatData> tk in sd.TransfersToLine)
                             {
-                                if (RoundTransfer(tk.Value.Day) > 0 || RoundTransfer(tk.Value.Night) > 0) xferCnt++;
+                                float xDay = tk.Value != null ? tk.Value.Day : 0f;
+                                float xNight = tk.Value != null ? tk.Value.Night : 0f;
+                                if ((!float.IsNaN(xDay) && !float.IsInfinity(xDay) && xDay > 0f) ||
+                                    (!float.IsNaN(xNight) && !float.IsInfinity(xNight) && xNight > 0f)) xferCnt++;
                             }
                             int xferLimit = Math.Min(xferCnt, 65535);
                             lw.Write((ushort)xferLimit);
@@ -3856,12 +3992,14 @@ public const string ModName = "Transport Statistics+";
                             foreach (KeyValuePair<ushort, TransferStatData> tk in sd.TransfersToLine)
                             {
                                 if (xferW >= xferLimit) break;
-                                int xDay = RoundTransfer(tk.Value.Day);
-                                int xNight = RoundTransfer(tk.Value.Night);
-                                if (xDay <= 0 && xNight <= 0) continue;
+                                float xDay = tk.Value != null ? tk.Value.Day : 0f;
+                                float xNight = tk.Value != null ? tk.Value.Night : 0f;
+                                if (float.IsNaN(xDay) || float.IsInfinity(xDay) || xDay < 0f) xDay = 0f;
+                                if (float.IsNaN(xNight) || float.IsInfinity(xNight) || xNight < 0f) xNight = 0f;
+                                if (xDay <= 0f && xNight <= 0f) continue;
                                 lw.Write(tk.Key);
-                                lw.Write(ClampUShort(xDay));
-                                lw.Write(ClampUShort(xNight));
+                                lw.Write(xDay);
+                                lw.Write(xNight);
                                 xferW++;
                             }
                         }
@@ -3888,30 +4026,8 @@ public const string ModName = "Transport Statistics+";
                         bw.Write(lineMs.GetBuffer(), 0, chunkLen);
                     }
 
-                    _tempSavedLineIds.Clear();
-                    for (int li = 0; li < writtenLines; li++) _tempSavedLineIds.Add(toSave[li].LineId);
-                    AggregateTransfersLocked(_tempTransferTotals, _tempSavedLineIds);
-
-                    List<KeyValuePair<LinePairKey, TransferTotals>> xList = new List<KeyValuePair<LinePairKey, TransferTotals>>();
-                    foreach (KeyValuePair<LinePairKey, TransferTotals> kv in _tempTransferTotals)
-                    {
-                        if (RoundTransfer(kv.Value.Day) > 0 || RoundTransfer(kv.Value.Night) > 0) xList.Add(kv);
-                    }
-                    xList.Sort(delegate(KeyValuePair<LinePairKey, TransferTotals> a, KeyValuePair<LinePairKey, TransferTotals> b)
-                    {
-                        return (b.Value.Day + b.Value.Night).CompareTo(a.Value.Day + a.Value.Night);
-                    });
-                    int savePairs = Math.Min(xList.Count, MaxSavedTransfers);
-                    bw.Write((ushort)savePairs);
-                    for (int p = 0; p < savePairs; p++)
-                    {
-                        KeyValuePair<LinePairKey, TransferTotals> item = xList[p];
-                        bw.Write(item.Key.FromLine);
-                        bw.Write(item.Key.ToLine);
-                        bw.Write(ClampUShort(RoundTransfer(item.Value.Day)));
-                        bw.Write(ClampUShort(RoundTransfer(item.Value.Night)));
-                    }
-
+                    // Format v3 stores fractional transfer totals on each stop and no longer
+                    // writes the unused global transfer-pair footer.
                     bw.Flush();
                     return ms.ToArray();
                 }
@@ -4043,7 +4159,9 @@ public const string ModName = "Transport Statistics+";
 
                         int curStops;
                         ushort curFirst, curLast;
-                        int curHash = ComputeTopologySignature(tl.m_stops, nodeBuf, out curStops, out curFirst, out curLast);
+                        bool exceedsStopLimit;
+                        int curHash = ComputeTopologySignature(tl.m_stops, nodeBuf, out curStops, out curFirst, out curLast, out exceedsStopLimit);
+                        if (exceedsStopLimit) WarnLongStopLineOnce(lineId, tm.GetLineName(lineId));
                         if (curHash != topoHash || curStops != stopCount || curFirst != firstNode || curLast != lastNode)
                         {
                             ms.Position = chunkEnd;
@@ -4169,13 +4287,18 @@ public const string ModName = "Transport Statistics+";
 
                             if (ms.Position + 2 > chunkEnd) { lineOk = false; break; }
                             int xferCnt = br.ReadUInt16();
-                            if (ms.Position + xferCnt * 6 > chunkEnd) { lineOk = false; break; }
+                            int xferRecordBytes = ver >= 3 ? 10 : 6;
+                            if (ms.Position + xferCnt * xferRecordBytes > chunkEnd) { lineOk = false; break; }
                             for (int x = 0; x < xferCnt; x++)
                             {
                                 ushort toLine = br.ReadUInt16();
-                                int xDay = br.ReadUInt16();
-                                int xNight = br.ReadUInt16();
-                                if (toLine == 0 || toLine == lineId || (xDay == 0 && xNight == 0)) continue;
+                                float xDay = ver >= 3 ? br.ReadSingle() : br.ReadUInt16();
+                                float xNight = ver >= 3 ? br.ReadSingle() : br.ReadUInt16();
+                                if (float.IsNaN(xDay) || float.IsInfinity(xDay) ||
+                                    float.IsNaN(xNight) || float.IsInfinity(xNight)) continue;
+                                xDay = Math.Max(0f, xDay);
+                                xNight = Math.Max(0f, xNight);
+                                if (toLine == 0 || toLine == lineId || (xDay <= 0f && xNight <= 0f)) continue;
                                 TransferStatData td = new TransferStatData();
                                 td.Day = xDay;
                                 td.Night = xNight;
@@ -4220,9 +4343,9 @@ public const string ModName = "Transport Statistics+";
                         }
                     }
 
-                    // Format v2 always writes a transfer-footer count, even when it is zero.
-                    // Validate its complete extent before treating the stream as successfully parsed.
-                    if (ver >= 2)
+                    // Format v2 always writes the now-unused transfer footer. Format v3 omits it.
+                    // Keep the v1/v2 readers so existing cities continue to migrate cleanly.
+                    if (ver == 2)
                     {
                         if (ms.Position > ms.Length - 2L)
                         {
@@ -4247,7 +4370,7 @@ public const string ModName = "Transport Statistics+";
                             throw new System.IO.InvalidDataException("Saved stats contain unexpected trailing data.");
                         }
                     }
-                    else if (ms.Position <= ms.Length - 2L)
+                    else if (ver == 1 && ms.Position <= ms.Length - 2L)
                     {
                         // Preserve the permissive v1 migration path while still rejecting a
                         // footer whose declared records extend beyond the available data.
@@ -4258,6 +4381,10 @@ public const string ModName = "Transport Statistics+";
                             throw new System.IO.InvalidDataException("Legacy saved stats transfer footer is truncated.");
                         }
                         ms.Position += footerBytes;
+                    }
+                    else if (ver >= 3 && ms.Position != ms.Length)
+                    {
+                        throw new System.IO.InvalidDataException("Format v3 saved stats contain unexpected trailing data.");
                     }
 
                     // Drop outgoing stop transfers pointing to lines that weren't restored & recompute totals
@@ -4351,6 +4478,7 @@ public const string ModName = "Transport Statistics+";
 
             { object __lk = _lock; System.Threading.Monitor.Enter(__lk); try {
                 snap.CurrentDayIndex = _dayCounter;
+                snap.Filter = filter;
 
                 foreach (KeyValuePair<ushort, LineTrackData> kv in _lines)
                 {
@@ -4525,7 +4653,7 @@ public const string ModName = "Transport Statistics+";
                 }
 
                 // 6) Multi-day ridership trends (calendar-day totals only apply under Time: All)
-                if (Settings.Filter == TimeFilter.All)
+                if (snap.Filter == TimeFilter.All)
                 {
                     if (ls.ConsecutiveSurgeDays >= 2)
                     {
@@ -5618,7 +5746,7 @@ public const string ModName = "Transport Statistics+";
             hint.verticalAlignment = UIVerticalAlignment.Middle;
             hint.textScale = 0.76f;
             hint.textColor = new Color32(180, 195, 212, 255);
-            hint.text = Settings.Filter == TimeFilter.All
+            hint.text = snap.Filter == TimeFilter.All
                 ? "Hover a row for numbers, click to open that line."
                 : "Hover a row for numbers, click to open that line. Ridership trends appear under Time: All.";
 
@@ -5679,9 +5807,7 @@ public const string ModName = "Transport Statistics+";
                 body.isInteractive = false;
                 body.Invalidate();
 
-                float estLines = Mathf.Ceil((note.Quote.Length + 6f) / 84f);
-                float estHeight = estLines * 18f + 22f;
-                card.height = Math.Max(52f, Math.Max(body.height + 20f, estHeight));
+                card.height = Math.Max(52f, body.height + 20f);
 
                 WireWheel(card);
                 ushort clickedLine = note.LineId;
@@ -5828,9 +5954,11 @@ public const string ModName = "Transport Statistics+";
                 row.autoLayoutDirection = LayoutDirection.Horizontal;
                 row.autoLayoutPadding = new RectOffset(2, 2, 2, 2);
 
-                AddTruncatedCell(row, ts.FromName, 290f, UIHorizontalAlignment.Left, TextCol(), ts.FromName + "\nOrigin line", null);
+                Action openFromLine = new LineSelectBinder(ts.FromLineId).Run;
+                Action openToLine = new LineSelectBinder(ts.ToLineId).Run;
+                AddTruncatedCell(row, ts.FromName, 290f, UIHorizontalAlignment.Left, TextCol(), ts.FromName + "\nOpen origin line", openFromLine);
                 AddCell(row, "→", 36f, UIHorizontalAlignment.Center, MutedCol(), "");
-                AddTruncatedCell(row, ts.ToName, 290f, UIHorizontalAlignment.Left, TextCol(), ts.ToName + "\nDestination line", null);
+                AddTruncatedCell(row, ts.ToName, 290f, UIHorizontalAlignment.Left, TextCol(), ts.ToName + "\nOpen destination line", openToLine);
                 AddCell(row, ts.Count.ToString(), 160f, UIHorizontalAlignment.Right, new Color32(92, 185, 224, 255), "");
                 WireWheel(row);
             }
@@ -5868,7 +5996,11 @@ public const string ModName = "Transport Statistics+";
                 Action focusAction = new StopFocusBinder(nId, pos).Run;
 
                 AddTruncatedCell(row, sp.LineName, 175f, UIHorizontalAlignment.Left, TextCol(), sp.LineName, focusAction);
-                AddTruncatedCell(row, sp.StopLabel, 205f, UIHorizontalAlignment.Left, TextCol(), sp.StopLabel + "\nClick to jump to stop.", focusAction);
+                string stopText = sp.IsCoLocated ? (sp.StopLabel + " [shared curb]") : sp.StopLabel;
+                string stopTip = sp.IsCoLocated
+                    ? (sp.StopLabel + "\nShared curb: another line has a stop within " + StatsCollector.SharedCurbDistanceMeters.ToString("F1") + " m. Waiting riders are assigned to the nearest stop.")
+                    : (sp.StopLabel + "\nClick to jump to stop.");
+                AddTruncatedCell(row, stopText, 205f, UIHorizontalAlignment.Left, TextCol(), stopTip, focusAction);
                 ForwardClick(AddCell(row, sp.LeftBehind.ToString(), 100f, UIHorizontalAlignment.Right, sp.LeftBehind > 0 ? BadRed() : MutedCol(), ""), focusAction);
                 ForwardClick(AddCell(row, sp.Bored.ToString(), 80f, UIHorizontalAlignment.Right, sp.Bored > 0 ? WarnAmber() : MutedCol(), ""), focusAction);
                 ForwardClick(AddCell(row, sp.Waiting.ToString(), 80f, UIHorizontalAlignment.Right, TextCol(), ""), focusAction);
