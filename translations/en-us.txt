@@ -194,6 +194,7 @@ vehicle_moving=Moving
 # --- Options Menu ---
 opt_group_display=Display & Controls
 opt_language=Language (reopen Options to update these labels)
+opt_help_translate=Help translate on Crowdin
 opt_language_auto=Auto (Game language)
 opt_sensitivity=Sensitivity
 opt_use_mph=Use imperial units (mph / ft / mi)
