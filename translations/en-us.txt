@@ -1,5 +1,5 @@
 # Transport Statistics+ v0.2.0 translation template (UTF-8, key=value)
-# Updated against TransportStatisticsPlus-v0.2.0-search-fix.cs; localization integration is pending.
+# Updated against v0.2.0 of TransportStatisticsPlus.cs; localization integration is pending.
 # Legacy keys retained for compatibility. Keep keys, placeholders, and literal \n escapes intact; translate values only.
 # Copy this file to Translations/<lang>.txt (e.g. Translations/fr.txt) to translate.
 # Keep every placeholder in the current English value unchanged, including format specifiers such as {0:F1}.
