@@ -16,6 +16,12 @@ No Harmony patches or simulation overrides. Safe to add or remove mid-save, and 
 - **Customization:** Configurable analysis presets, time filters, and UI settings.
 - **Hotkey & UI:** `Ctrl+Shift+T` to toggle. Optional UnifiedUI integration and a draggable fallback button.
 
+## Translations
+
+Help translate Transport Statistics+ on [Crowdin](https://crowdin.com/project/transport-statistics). If your language is currently not on Crowdin, you can translate directly from translations/en-us.txt and create a pull request with the translation file.
+
+[![Crowdin](https://badges.crowdin.net/badge/light/crowdin-on-dark.png)](https://crowdin.com/?utm_term=click-badge-add-on)
+
 ## Building from source
 Requires Windows with .NET Framework 3.5 (`csc.exe`) and a local Cities: Skylines installation.
 
