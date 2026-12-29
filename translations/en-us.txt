@@ -1,13 +1,6 @@
-# Transport Statistics+ v0.2.0 translation template (UTF-8, key=value)
-# Updated against v0.2.0 of TransportStatisticsPlus.cs; localization integration is pending.
-# Legacy keys retained for compatibility. Keep keys, placeholders, and literal \n escapes intact; translate values only.
-# Copy this file to Translations/<lang>.txt (e.g. Translations/fr.txt) to translate.
-# Keep every placeholder in the current English value unchanged, including format specifiers such as {0:F1}.
-# Use \n for line breaks. Lines starting with # are comments.
-# Optional display name shown in the Options > Language dropdown:
-language_name=EnglishUS
-
-# --- General & Navigation ---
+# Transport Statistics+ v0.3.0 | UTF-8 | key=value
+# Translate values only. Keep placeholders and literal \n escapes intact.
+# Native language names are determined by filenames.
 mod_description=City finances, district rankings, transit trends, line heat maps and CSV export.
 tab_summary=Summary
 tab_stats=Stats
@@ -27,8 +20,6 @@ status_line_detail=Line detail | Day {0}{1}
 status_lines_overview={0} lines | Day {1}{2}
 tip_status_settling=* = Less than 1 game day collected; numbers are still settling.
 tip_status_saved=Saved automatically with your city.
-
-# --- Filters, Presets & Units ---
 filter_all=All
 filter_day=Day
 filter_night=Night
@@ -49,8 +40,6 @@ unit_ft=ft
 unit_min_short={0:F1}m
 unit_min={0:F1} min
 unit_veh_short=veh
-
-# --- Transit Modes ---
 mode_bus=Bus
 mode_tram=Tram
 mode_metro=Metro
@@ -64,8 +53,6 @@ mode_taxi=Taxi
 mode_blimp=Blimp
 mode_sightseeing_bus=Sightseeing
 mode_evacuation_bus=Evac
-
-# --- Table Columns ---
 col_line=Line
 col_mode=Mode
 col_speed=Speed
@@ -80,8 +67,6 @@ col_transfers=Transfers
 col_stop=Stop
 col_bored=Bored
 col_waiting=Waiting
-
-# --- Tooltips ---
 tip_summary_tab=Short summary of recurring line issues and ridership trends. Click a row to open that line.
 tip_stats_tab=Line metrics, transfer pairs, and problem stops. Click a line to open its load strip.
 tip_time_filter=Switch metrics between All, Day, and Night.
@@ -122,8 +107,6 @@ tip_seg_fmt={0} → {1}\nDistance: {2}\nLoad: {3}  |  Peak: {4}\nSpeed: {5}
 tip_tick_fmt={0}\nWait (Headway): {1}  |  Waiting: {2}\nLeft Behind: {3}  |  Bored: {4}
 tip_vehicle_fmt=Vehicle #{0} ({1})\nPassengers: {2} / {3}\nClick to jump to it.
 tip_transfers_window=Riders switching lines within 3 sim min and 450 m.
-
-# --- Summary View & Badges ---
 summary_hint=Hover a row for numbers, click to open that line.
 summary_empty=Still collecting data.\nNotes show up once an issue repeats across a couple of checks (about a minute at 1x).
 badge_full=FULL
@@ -152,8 +135,6 @@ tip_note_high_rev={0:F0}% farebox recovery (vehicles).
 tip_note_low_rev={0:F0}% farebox recovery (vehicles). Common on quieter feeders.
 tip_note_steady={0:F1} min headway, {1} speed, CV {2}.
 tip_warming_up=warming up
-
-# --- Stats Sub-tabs & Line Drill-Down ---
 empty_lines=No finished lines yet.
 empty_transfers=No transfers recorded yet.\nThey show up as riders get off one line and board another nearby.
 empty_problem_stops=No problem stops yet. Nobody has been left behind or waited too long.
@@ -190,12 +171,10 @@ transfers_to=Transfers to:
 transfers_more_lines=(+{0} more lines)
 vehicle_boarding=Boarding
 vehicle_moving=Moving
-
-# --- Options Menu ---
 opt_group_display=Display & Controls
 opt_language=Language (reopen Options to update these labels)
-opt_help_translate=Help translate on Crowdin
 opt_language_auto=Auto (Game language)
+opt_help_translate=Help translate on Crowdin
 opt_sensitivity=Sensitivity
 opt_use_mph=Use imperial units (mph / ft / mi)
 opt_show_fallback=Show floating TS+ button (when UnifiedUI isn't active)
@@ -209,65 +188,52 @@ opt_save_readout=Saved size: {0} bytes | Restored lines: {1}
 opt_save_note=Reset/erase changes are written to your city file the next time you save.
 opt_erase_saved=Erase saved stats
 opt_erase_confirm=Click again to confirm erase (or Shift+click)
-
-# --- Summary Quote Pools (keep the placeholders in each current value intact) ---
 quote_left_behind_0={line} left riders waiting at {stop} after filling up.
 quote_left_behind_1=A full {line} pulled out of {stop} while riders were still waiting.
 quote_left_behind_2={line} ran out of room at {stop}, leaving people on the platform.
 quote_left_behind_3=Full vehicle on {line} at {stop}; some waiting riders couldn't board.
 quote_left_behind_4=Riders were left behind by {line} at {stop}.
-
 quote_crowd_0={line} is averaging {load}% full along {leg}.
 quote_crowd_1={leg} on {line} is sitting near {load}% load.
 quote_crowd_2={line} is packed past {leg} ({load}% average). Very little margin left.
 quote_crowd_3=Heavy crowding on {line} between {leg} ({load}% avg).
 quote_crowd_4={line} runs around {load}% capacity on its busiest stretch ({leg}).
-
 quote_bunch_0={line} vehicles are bunching around {stop} (CV {cv}).
 quote_bunch_1=Uneven spacing on {line} near {stop} (CV {cv}). Arrivals are clumping up.
 quote_bunch_2=Departure gaps on {line} broke down near {stop} (CV {cv}).
 quote_bunch_3={line} is running in convoys past {stop} (CV {cv}).
 quote_bunch_4=Two-at-a-time arrivals showing up on {line} around {stop} (CV {cv}).
-
 quote_headway_0={line} averages {hw} min between departures at {stop}.
 quote_headway_1=Waits on {line} are running around {hw} min near {stop}.
 quote_headway_2={line} comes through {stop} roughly every {hw} min.
 quote_headway_3=Average gap on {line} has stretched to {hw} min.
 quote_headway_4=Long gaps on {line}: about {hw} min between vehicles.
-
 quote_slow_0={line} is only averaging {spd} stop-to-stop.
 quote_slow_1=End-to-end speed on {line} sits at {spd}.
 quote_slow_2={line} moves at {spd} on average, stops and signals included.
 quote_slow_3=Slow going on {line}: {spd} average.
 quote_slow_4={line} is dragging along at roughly {spd}.
-
 quote_praise_0={line} is steady at {hw} min headways and {spd} past {stop}.
 quote_praise_1={line} looks consistent: {hw} min gaps, even spacing, {spd} avg.
 quote_praise_2=Reliable service on {line} ({hw} min avg, {spd}).
 quote_praise_3={line} is holding even spacing and {spd} average speed.
 quote_praise_4=No issues on {line}: {hw} min waits and {spd} overall.
-
 quote_fiscal_good_0={line} covers about {fb}% of its vehicle upkeep from fares.
 quote_fiscal_good_1=Ticket income on {line} hits {fb}% of vehicle costs.
 quote_fiscal_good_2={line} sits at {fb}% farebox recovery (vehicles).
 quote_fiscal_good_3=Strong cost recovery on {line}: {fb}% (vehicles).
-
 quote_fiscal_low_0={line} covers {fb}% of its vehicle upkeep from fares.
 quote_fiscal_low_1=Farebox recovery on {line} is down at {fb}% (vehicles).
 quote_fiscal_low_2={line} runs mostly on subsidy ({fb}% of vehicle costs).
 quote_fiscal_low_3=Fares cover only {fb}% of {line}'s vehicle costs.
-
 quote_surge_0={line} ridership is up {pct}% over recent days ({prev} to {now}/day).
 quote_surge_1=Daily boardings on {line} climbed {pct}%, from {prev} to {now}.
 quote_surge_2=Noticeable increase on {line}: {now}/day vs. {prev}/day earlier (+{pct}%).
 quote_surge_3={line} has held a {pct}% ridership jump over several days.
-
 quote_drop_0={line} ridership is down {pct}% from its earlier baseline ({prev} to {now}/day).
 quote_drop_1=Boardings on {line} dropped {pct}%, from {prev} to {now}/day.
 quote_drop_2={line} has carried {pct}% fewer riders over the last few days.
 quote_drop_3=Downward trend on {line}: {prev}/day down to {now}/day ({pct}%).
-
-# --- v0.2.0: Navigation, settings & line statistics ---
 tab_city=City
 tip_city_tab=Network, finances and district rankings
 opt_hotkey=Toggle hotkey
@@ -301,8 +267,6 @@ tip_line_history=Completed game days
 line_history_empty=No history
 tip_line_history_day=Day {0} • {1} boardings
 line_detail_title={0}  ({1} • {2} veh • {3})
-
-# --- v0.2.0: City network overview & CSV export ---
 status_city_day=City • Day {0}
 tip_city_day=Days since city tracking began or was reset
 btn_export_csv=Export CSV
@@ -335,8 +299,6 @@ city_avg_boardings=7-day average  {0}
 tip_city_avg_boardings=Average of up to seven completed days.
 city_waiting_issues=Left behind  {0}     Bored  {1}
 tip_city_waiting_issues=Left behind uses the last 30 simulation minutes. Bored uses the rolling line counters.
-
-# --- v0.2.0: City finances ---
 city_finances_heading=Finances   /   game currency
 tip_city_finances=Observed boardings × ticket price, excluding free trips. Costs include linked infrastructure.
 finance_lifetime=Lifetime
@@ -362,8 +324,6 @@ tip_finance_veh_pct=Vehicle farebox recovery
 tip_finance_full_pct=Farebox including infrastructure
 tip_finance_fare_pax=Revenue per passenger
 tip_finance_net_pax=Profit (+) or subsidy (−) per passenger
-
-# --- v0.2.0: Daily history charts ---
 chart_heading=Daily history chart
 tip_chart_heading=Choose a statistic and the number of completed days to display.
 chart_statistic=Chart statistic
@@ -384,8 +344,6 @@ chart_day_night_legend=blue: day, purple: night
 tip_chart_selection=The selection changes this chart. Today appears after the game day ends.
 chart_empty=No completed days yet. The first {0} bar appears after a game day ends.
 tip_chart_bar=Day {0} • {1}  {2}
-
-# --- v0.2.0: Mode breakdown ---
 city_modes_heading=Modes    /    lifetime boardings and finances
 tip_city_modes=Speed = distance divided by time across all completed, validated legs
 tip_mode_share={0} share of lifetime boardings
@@ -393,8 +351,6 @@ city_mode_totals={0} lines     {1} vehicles     {2} boardings      {3}
 tip_mode_speed=Time-weighted speed
 city_mode_finances=Fares  {0}     Upkeep  {1}     Net  {2}     Farebox  {3}
 city_mode_cost_breakdown=Vehicles  {0}     Infrastructure  {1}
-
-# --- v0.2.0: District rankings ---
 city_district_heading=District rankings    /    click to focus
 tip_district_sample=Compares sampled car and public transport trips by people living in each district.\nThe percentage shows the share of those trips made by car or public transport.\nCovers today and the previous 13 days. Only districts with at least 200 residents and 25 sampled trips are ranked.
 district_most_car=Most car-dependent
@@ -416,8 +372,6 @@ tip_district_waiting_issues=Today and 13 prior days
 tip_district_farebox=Lifetime boarding revenue / upkeep. Line costs are split evenly across stops.
 district_insufficient={0}     •     Insufficient data
 tip_district_no_qualifying=No qualifying district
-
-# --- v0.2.0: Line leaders ---
 city_leaders_heading=Hall of Fame & Shame    /    click to open a line
 tip_city_leaders=Current lines only. Financial results include infrastructure.
 leader_ridden_lifetime=Most ridden • lifetime
@@ -431,3 +385,4 @@ leader_boardings={0} boardings
 leader_outgoing={0} outgoing
 tip_leader_lifetime=Lifetime since tracking began
 leader_no_qualifying={0}     •     No qualifying line
+tip_transit_mode=Transit mode
