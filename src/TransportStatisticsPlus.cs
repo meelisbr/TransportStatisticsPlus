@@ -12,72 +12,639 @@ namespace TransportStatisticsPlus
     // 1. STRINGS, TOOLTIPS (WITH TIPS) & TONE-MATCHED CITIZEN QUOTE POOLS
     //    Keep all user-facing text here so editing or translating is painless.
     // =========================================================================
+    internal static class Loc
+    {
+        private static readonly Dictionary<string,string> English = Defaults();
+        private static volatile Dictionary<string,string> active = English;
+        private static readonly List<string> codes = new List<string>();
+        public static string[] Names;
+        public static int Selected;
+        private static Dictionary<string,string> Defaults()
+        {
+            Dictionary<string,string> d = new Dictionary<string,string>();
+            d["mod_description"] = "City finances, district rankings, transit trends, line heat maps and CSV export.";
+            d["tab_summary"] = "Summary";
+            d["tab_stats"] = "Stats";
+            d["sub_lines"] = "Lines";
+            d["sub_transfers"] = "Transfers";
+            d["sub_problem_stops"] = "Problem Stops";
+            d["btn_back"] = "Back";
+            d["btn_refresh"] = "Refresh";
+            d["btn_reset_stats"] = "Reset Rolling Line Stats";
+            d["btn_line_info"] = "Line Info";
+            d["btn_worst_stop"] = "Worst Stop";
+            d["btn_bunching_spot"] = "Bunching Spot";
+            d["tip_fallback_btn"] = "{0}\nDrag to move. You can hide this in Options if you use UnifiedUI.";
+            d["tip_uui_btn"] = "{0} (Ctrl+Shift+T)";
+            d["status_ready"] = "Ready";
+            d["status_line_detail"] = "Line detail | Day {0}{1}";
+            d["status_lines_overview"] = "{0} lines | Day {1}{2}";
+            d["tip_status_settling"] = "* = Less than 1 game day collected; numbers are still settling.";
+            d["tip_status_saved"] = "Saved automatically with your city.";
+            d["filter_all"] = "All";
+            d["filter_day"] = "Day";
+            d["filter_night"] = "Night";
+            d["label_preset"] = "Preset: {0}";
+            d["label_time"] = "Time: {0}";
+            d["preset_strict"] = "Strict";
+            d["preset_balanced"] = "Balanced";
+            d["preset_relaxed"] = "Relaxed";
+            d["tip_preset_fmt"] = "{0} preset\nMax headway: {1:F0} min | Bunching CV: > {2:F2}\nMin road speed: {3} | Min rail speed: {4}\nPeak load warning: >= {5:F0}%";
+            d["fare_direct"] = "Direct";
+            d["fare_full"] = "+Depots";
+            d["unit_kmh"] = "km/h";
+            d["unit_mph"] = "mph";
+            d["unit_km"] = "km";
+            d["unit_m"] = "m";
+            d["unit_mi"] = "mi";
+            d["unit_ft"] = "ft";
+            d["unit_min_short"] = "{0:F1}m";
+            d["unit_min"] = "{0:F1} min";
+            d["unit_veh_short"] = "veh";
+            d["mode_bus"] = "Bus";
+            d["mode_tram"] = "Tram";
+            d["mode_metro"] = "Metro";
+            d["mode_train"] = "Train";
+            d["mode_ferry"] = "Ferry";
+            d["mode_air"] = "Air";
+            d["mode_mono"] = "Mono";
+            d["mode_trolley"] = "Trolley";
+            d["mode_cable"] = "Cable";
+            d["mode_taxi"] = "Taxi";
+            d["mode_blimp"] = "Blimp";
+            d["mode_sightseeing_bus"] = "Sightseeing";
+            d["mode_evacuation_bus"] = "Evac";
+            d["col_line"] = "Line";
+            d["col_mode"] = "Mode";
+            d["col_speed"] = "Speed";
+            d["col_headway"] = "Headway";
+            d["col_bunching"] = "Bunching";
+            d["col_peak_load"] = "Peak Load";
+            d["col_left_behind"] = "Left Behind";
+            d["col_farebox"] = "Farebox";
+            d["col_from_line"] = "From Line";
+            d["col_to_line"] = "To Line";
+            d["col_transfers"] = "Transfers";
+            d["col_stop"] = "Stop";
+            d["col_bored"] = "Bored";
+            d["col_waiting"] = "Waiting";
+            d["tip_summary_tab"] = "Short summary of recurring line issues and ridership trends. Click a row to open that line.";
+            d["tip_stats_tab"] = "Line metrics, transfer pairs, and problem stops. Click a line to open its load strip.";
+            d["tip_time_filter"] = "Switch metrics between All, Day, and Night.";
+            d["tip_unit_toggle"] = "Switch displayed speeds and distances between metric and imperial.";
+            d["tip_fare_mode"] = "Direct counts vehicle upkeep only. +Depots adds a share of depot/station upkeep for that mode.";
+            d["tip_refresh"] = "Refresh now. Data collects passively while simulation is unpaused.";
+            d["tip_col_speed"] = "Average stop-to-stop speed, including dwell and traffic waits (ignores depot trips).\nMeasured in sim ticks, so 1x vs 3x does not affect it.";
+            d["tip_col_headway"] = "Average in-game minutes between departures at a stop.";
+            d["tip_col_bunching"] = "Spacing variance (CV). Needs 2+ active vehicles and 4+ departure gaps.\n{0} alert threshold: > {1:F2}.";
+            d["tip_col_peak_load"] = "Average load on the busiest stretch.\nColors: <70% green, 70-95% amber, 95%+ red ({0} alert: >= {1:F0}%).";
+            d["tip_col_left_behind"] = "Times a full vehicle left riders waiting at a stop in the last 30 in-game minutes.\nAt shared curbs, riders waiting for another line can trigger this (waiting counts update every ~2 sim seconds).";
+            d["tip_col_farebox"] = "Share of vehicle upkeep covered by ticket fares. Drill-down also shows \"w/ infra\" (vehicles + dispatching depots + linked stations).\nShared intercity hubs charge full station upkeep to calling player lines. Free Public Transport sets ticket income to 0%; older values fade over time.";
+            d["tip_strip_legend"] = "Loop from 0% to 100%. Gray = no data yet, Blue <35%, Green 35-70%, Amber 70-95%, Red 95%+.\nDots show live vehicles (amber = boarding, red = full). Click a dot to jump to it.";
+            d["tip_transfers"] = "Riders who get off one line and board another within 3 sim minutes and 450 m.\nDay/Night bucketing uses the boarding time on the connecting line.";
+            d["tip_stop_pain"] = "Stops with left-behind events or riders close to giving up (wait counter >= 230/255).\nShared curbs are tagged; waiting riders are assigned to their nearest stop to reduce cross-line false positives.";
+            d["tip_warmup_speed"] = "Waiting for at least 3 completed stop-to-stop legs (depot trips excluded).";
+            d["tip_warmup_headway"] = "Waiting for at least 2 departures at a stop on this line.";
+            d["tip_warmup_bunching"] = "Needs 2+ active vehicles and at least 4 departure gaps.";
+            d["tip_single_vehicle_bunching"] = "Only 1 vehicle on this line, so it can't bunch.";
+            d["tip_busiest_stretch"] = "Busiest stretch: {0}\n{1}";
+            d["tip_col_line_click"] = "Click a row to open its load strip.";
+            d["tip_col_mode"] = "Transit mode.";
+            d["tip_line_row_click"] = "Click to open line details.";
+            d["tip_mode_cell"] = "Active vehicles: {0} | Stops: {1}";
+            d["tip_origin_line"] = "Open origin line";
+            d["tip_dest_line"] = "Open destination line";
+            d["tip_stop_row_jump_header"] = "Click a row to jump to the stop.";
+            d["tip_stop_row_jump"] = "Click to jump to stop.";
+            d["tip_stop_col_bored"] = "Riders near giving up on waiting (wait counter >= 230/255).";
+            d["tip_stop_col_waiting"] = "Waiting riders near this stop.";
+            d["tip_stop_col_bored_short"] = "Riders close to giving up on waiting.";
+            d["tip_btn_back"] = "Back to list.";
+            d["tip_btn_line_info"] = "Open the built-in line info window.";
+            d["tip_btn_worst_stop"] = "Jump to the stop with the most left-behind / bored riders.";
+            d["tip_btn_bunching_spot"] = "Jump to the stop with the most uneven departure gaps.";
+            d["tip_stop_index_jump"] = "Click to jump to stop #{0}";
+            d["tip_seg_fmt"] = "{0} → {1}\nDistance: {2}\nLoad: {3}  |  Peak: {4}\nSpeed: {5}";
+            d["tip_tick_fmt"] = "{0}\nWait (Headway): {1}  |  Waiting: {2}\nLeft Behind: {3}  |  Bored: {4}";
+            d["tip_vehicle_fmt"] = "Vehicle #{0} ({1})\nPassengers: {2} / {3}\nClick to jump to it.";
+            d["tip_transfers_window"] = "Riders switching lines within 3 sim min and 450 m.";
+            d["summary_hint"] = "Hover a row for numbers, click to open that line.";
+            d["summary_empty"] = "Still collecting data.\nNotes show up once an issue repeats across a couple of checks (about a minute at 1x).";
+            d["badge_full"] = "FULL";
+            d["badge_packed"] = "PACKED";
+            d["badge_bunching"] = "BUNCHING";
+            d["badge_slow"] = "SLOW";
+            d["badge_long_wait"] = "LONG WAIT";
+            d["badge_up"] = "UP";
+            d["badge_down"] = "DOWN";
+            d["badge_high_rev"] = "HIGH REV";
+            d["badge_low_rev"] = "LOW REV";
+            d["badge_steady"] = "STEADY";
+            d["fallback_busiest_stop"] = "its busiest stop";
+            d["fallback_peak_stretch"] = "peak stretch";
+            d["fallback_mid_route"] = "mid-route";
+            d["fallback_its_stops"] = "its stops";
+            d["fallback_its_corridor"] = "its corridor";
+            d["tip_note_full"] = "{0} left-behind events (last 30 sim min), {1} bored riders on {2}. Seen across {3} checks.";
+            d["tip_note_packed"] = "Peak stretch avg: {0:F0}% (limit {1:F0}%, {2} samples, {3} checks).";
+            d["tip_note_bunching"] = "Bunching CV {0:F2} near {1} (limit {2:F2}, {3} checks).";
+            d["tip_note_slow"] = "Avg speed {0} (minimum {1}, {2} checks).";
+            d["tip_note_long_wait"] = "Avg headway {0:F1} min (max {1:F0} min, {2} checks).";
+            d["tip_note_up"] = "+{0:F0}% daily ridership for {1} consecutive days.";
+            d["tip_note_down"] = "{0:F0}% ridership dip for {1} consecutive days.";
+            d["tip_note_high_rev"] = "{0:F0}% farebox recovery (vehicles).";
+            d["tip_note_low_rev"] = "{0:F0}% farebox recovery (vehicles). Common on quieter feeders.";
+            d["tip_note_steady"] = "{0:F1} min headway, {1} speed, CV {2}.";
+            d["tip_warming_up"] = "warming up";
+            d["empty_lines"] = "No finished lines yet.";
+            d["empty_transfers"] = "No transfers recorded yet.\nThey show up as riders get off one line and board another nearby.";
+            d["empty_problem_stops"] = "No problem stops yet. Nobody has been left behind or waited too long.";
+            d["strip_title"] = "Route Load & Vehicles";
+            d["legend_load"] = "Load:";
+            d["legend_no_data"] = "No data";
+            d["legend_vehicles"] = "Vehicles:";
+            d["legend_moving"] = "Moving";
+            d["legend_boarding"] = "Boarding";
+            d["legend_full"] = "Full";
+            d["cmp_title"] = "Day vs. Night";
+            d["cmp_col_metric"] = "Metric";
+            d["cmp_row_speed"] = "Speed";
+            d["cmp_row_headway"] = "Headway";
+            d["cmp_row_peak_load"] = "Peak Load";
+            d["cmp_row_farebox"] = "Farebox";
+            d["cmp_collecting"] = "— (collecting)";
+            d["cmp_collecting_short"] = "collecting";
+            d["cmp_warming_up"] = "warming up";
+            d["cmp_no_data"] = "no data";
+            d["cmp_busiest_stretch_pct"] = "{0}% busiest stretch";
+            d["cmp_with_depots"] = "{0} (w/ infra: {1})";
+            d["stops_heading"] = "Stops";
+            d["stop_label_fallback"] = "Stop #{0}";
+            d["line_label_fallback"] = "Line #{0}";
+            d["lbl_headway"] = "Headway: {0}";
+            d["lbl_waiting"] = "Waiting: {0}";
+            d["lbl_left_behind"] = "Left behind: {0}";
+            d["lbl_bored"] = "Bored: {0}";
+            d["lbl_transfers"] = "Transfers: {0}";
+            d["transfers_none"] = "No transfers recorded yet.";
+            d["transfers_none_filter"] = "No transfers in this time filter yet.";
+            d["transfers_to"] = "Transfers to:";
+            d["transfers_more_lines"] = "(+{0} more lines)";
+            d["vehicle_boarding"] = "Boarding";
+            d["vehicle_moving"] = "Moving";
+            d["opt_group_display"] = "Display & Controls";
+            d["opt_language"] = "Language (reopen Options to update these labels)";
+            d["opt_language_auto"] = "Auto (Game language)";
+            d["opt_help_translate"] = "Help translate on Crowdin";
+            d["opt_sensitivity"] = "Sensitivity";
+            d["opt_use_mph"] = "Use imperial units (mph / ft / mi)";
+            d["opt_show_fallback"] = "Show floating TS+ button (when UnifiedUI isn't active)";
+            d["opt_verbose_log"] = "Verbose logging (output_log.txt)";
+            d["opt_group_actions"] = "Actions";
+            d["opt_toggle_window"] = "Toggle window";
+            d["opt_reset_stats"] = "Reset Rolling Line Stats";
+            d["opt_reset_confirm"] = "Click again to confirm reset (or Shift+click)";
+            d["opt_group_save"] = "Save Data";
+            d["opt_save_readout"] = "Saved size: {0} bytes | Restored lines: {1}";
+            d["opt_save_note"] = "Reset/erase changes are written to your city file the next time you save.";
+            d["opt_erase_saved"] = "Erase saved stats";
+            d["opt_erase_confirm"] = "Click again to confirm erase (or Shift+click)";
+            d["quote_left_behind_0"] = "{line} left riders waiting at {stop} after filling up.";
+            d["quote_left_behind_1"] = "A full {line} pulled out of {stop} while riders were still waiting.";
+            d["quote_left_behind_2"] = "{line} ran out of room at {stop}, leaving people on the platform.";
+            d["quote_left_behind_3"] = "Full vehicle on {line} at {stop}; some waiting riders couldn't board.";
+            d["quote_left_behind_4"] = "Riders were left behind by {line} at {stop}.";
+            d["quote_crowd_0"] = "{line} is averaging {load}% full along {leg}.";
+            d["quote_crowd_1"] = "{leg} on {line} is sitting near {load}% load.";
+            d["quote_crowd_2"] = "{line} is packed past {leg} ({load}% average). Very little margin left.";
+            d["quote_crowd_3"] = "Heavy crowding on {line} between {leg} ({load}% avg).";
+            d["quote_crowd_4"] = "{line} runs around {load}% capacity on its busiest stretch ({leg}).";
+            d["quote_bunch_0"] = "{line} vehicles are bunching around {stop} (CV {cv}).";
+            d["quote_bunch_1"] = "Uneven spacing on {line} near {stop} (CV {cv}). Arrivals are clumping up.";
+            d["quote_bunch_2"] = "Departure gaps on {line} broke down near {stop} (CV {cv}).";
+            d["quote_bunch_3"] = "{line} is running in convoys past {stop} (CV {cv}).";
+            d["quote_bunch_4"] = "Two-at-a-time arrivals showing up on {line} around {stop} (CV {cv}).";
+            d["quote_headway_0"] = "{line} averages {hw} min between departures at {stop}.";
+            d["quote_headway_1"] = "Waits on {line} are running around {hw} min near {stop}.";
+            d["quote_headway_2"] = "{line} comes through {stop} roughly every {hw} min.";
+            d["quote_headway_3"] = "Average gap on {line} has stretched to {hw} min.";
+            d["quote_headway_4"] = "Long gaps on {line}: about {hw} min between vehicles.";
+            d["quote_slow_0"] = "{line} is only averaging {spd} stop-to-stop.";
+            d["quote_slow_1"] = "End-to-end speed on {line} sits at {spd}.";
+            d["quote_slow_2"] = "{line} moves at {spd} on average, stops and signals included.";
+            d["quote_slow_3"] = "Slow going on {line}: {spd} average.";
+            d["quote_slow_4"] = "{line} is dragging along at roughly {spd}.";
+            d["quote_praise_0"] = "{line} is steady at {hw} min headways and {spd} past {stop}.";
+            d["quote_praise_1"] = "{line} looks consistent: {hw} min gaps, even spacing, {spd} avg.";
+            d["quote_praise_2"] = "Reliable service on {line} ({hw} min avg, {spd}).";
+            d["quote_praise_3"] = "{line} is holding even spacing and {spd} average speed.";
+            d["quote_praise_4"] = "No issues on {line}: {hw} min waits and {spd} overall.";
+            d["quote_fiscal_good_0"] = "{line} covers about {fb}% of its vehicle upkeep from fares.";
+            d["quote_fiscal_good_1"] = "Ticket income on {line} hits {fb}% of vehicle costs.";
+            d["quote_fiscal_good_2"] = "{line} sits at {fb}% farebox recovery (vehicles).";
+            d["quote_fiscal_good_3"] = "Strong cost recovery on {line}: {fb}% (vehicles).";
+            d["quote_fiscal_low_0"] = "{line} covers {fb}% of its vehicle upkeep from fares.";
+            d["quote_fiscal_low_1"] = "Farebox recovery on {line} is down at {fb}% (vehicles).";
+            d["quote_fiscal_low_2"] = "{line} runs mostly on subsidy ({fb}% of vehicle costs).";
+            d["quote_fiscal_low_3"] = "Fares cover only {fb}% of {line}'s vehicle costs.";
+            d["quote_surge_0"] = "{line} ridership is up {pct}% over recent days ({prev} to {now}/day).";
+            d["quote_surge_1"] = "Daily boardings on {line} climbed {pct}%, from {prev} to {now}.";
+            d["quote_surge_2"] = "Noticeable increase on {line}: {now}/day vs. {prev}/day earlier (+{pct}%).";
+            d["quote_surge_3"] = "{line} has held a {pct}% ridership jump over several days.";
+            d["quote_drop_0"] = "{line} ridership is down {pct}% from its earlier baseline ({prev} to {now}/day).";
+            d["quote_drop_1"] = "Boardings on {line} dropped {pct}%, from {prev} to {now}/day.";
+            d["quote_drop_2"] = "{line} has carried {pct}% fewer riders over the last few days.";
+            d["quote_drop_3"] = "Downward trend on {line}: {prev}/day down to {now}/day ({pct}%).";
+            d["tab_city"] = "City";
+            d["tip_city_tab"] = "Network, finances and district rankings";
+            d["opt_hotkey"] = "Toggle hotkey";
+            d["opt_hotkey_disabled"] = "Disabled";
+            d["opt_window_size"] = "Window size";
+            d["opt_window_compact"] = "Compact";
+            d["opt_window_large"] = "Large";
+            d["opt_reset_city"] = "Reset All-Time City Stats";
+            d["opt_reset_city_confirm"] = "Click again to reset city history";
+            d["opt_erase_no_city"] = "No active city loaded (nothing erased).";
+            d["mode_other"] = "Other";
+            d["mode_tours"] = "Tours";
+            d["mode_post"] = "Post";
+            d["tip_filter_mode"] = "Filter by mode";
+            d["label_search"] = "Search";
+            d["tip_search_label"] = "Line name or ID";
+            d["tip_search_field"] = "Search by line name or ID. Press Enter or Escape to return to the game.";
+            d["tip_line_name"] = "Line name";
+            d["tip_sort"] = "Click to sort or reverse order.";
+            d["tip_previous_page"] = "Previous page";
+            d["tip_next_page"] = "Next page";
+            d["empty_matching_lines"] = "No matching lines";
+            d["status_page"] = "Page {0} / {1}     •     {2} lines";
+            d["tip_line_details"] = "Click for details";
+            d["summary_hint_filtered"] = "Hover a row for numbers, click to open that line. Ridership trends appear under Time: All.";
+            d["tip_note_also"] = "Also • {0} — {1}";
+            d["stop_shared_curb"] = "{0} [shared curb]";
+            d["tip_shared_curb"] = "Shared curb: another line has a stop within {0:F1} m. Waiting riders are assigned to the nearest stop.";
+            d["line_history_heading"] = "Boardings • 14 days";
+            d["tip_line_history"] = "Completed game days";
+            d["line_history_empty"] = "No history";
+            d["tip_line_history_day"] = "Day {0} • {1} boardings";
+            d["line_detail_title"] = "{0}  ({1} • {2} veh • {3})";
+            d["status_city_day"] = "City • Day {0}";
+            d["tip_city_day"] = "Days since city tracking began or was reset";
+            d["btn_export_csv"] = "Export CSV";
+            d["tip_export_csv"] = "Save three CSV files to:\n{0}\nExisting exports are overwritten.";
+            d["csv_folder"] = "Folder: {0}";
+            d["tip_csv_folder"] = "CSV export folder:\n{0}";
+            d["status_csv_saved"] = "3 CSV files saved";
+            d["status_csv_failed"] = "CSV export failed";
+            d["city_network_heading"] = "Network overview";
+            d["tip_city_network"] = "Current network and passenger statistics.";
+            d["city_active_lines"] = "Active lines  {0}";
+            d["tip_city_active_lines"] = "Lines with at least one active vehicle.";
+            d["city_vehicles"] = "Vehicles  {0}";
+            d["tip_city_vehicles"] = "Vehicles currently assigned to lines.";
+            d["city_route_length"] = "Route length  {0}";
+            d["tip_city_route_length"] = "Total length of completed lines.";
+            d["city_onboard"] = "Onboard  {0}";
+            d["tip_city_onboard"] = "Passengers currently onboard tracked vehicles.";
+            d["city_lifetime_boardings"] = "Lifetime boardings  {0}";
+            d["tip_city_lifetime_boardings"] = "Since city statistics began or were reset.";
+            d["city_day_night"] = "Day  {0}     Night  {1}";
+            d["tip_city_day_night"] = "Lifetime boardings by time of day.";
+            d["city_transfer_share"] = "Transfers  {0}  ({1})";
+            d["tip_city_transfer_share"] = "Transfers as a share of lifetime boardings.";
+            d["city_today_boardings"] = "Today  {0}";
+            d["tip_city_today_boardings"] = "Boardings today.";
+            d["city_yesterday_boardings"] = "Yesterday  {0}";
+            d["tip_city_yesterday_boardings"] = "Boardings on the previous completed day.";
+            d["city_avg_boardings"] = "7-day average  {0}";
+            d["tip_city_avg_boardings"] = "Average of up to seven completed days.";
+            d["city_waiting_issues"] = "Left behind  {0}     Bored  {1}";
+            d["tip_city_waiting_issues"] = "Left behind uses the last 30 simulation minutes. Bored uses the rolling line counters.";
+            d["city_finances_heading"] = "Finances   /   game currency";
+            d["tip_city_finances"] = "Observed boardings × ticket price, excluding free trips. Costs include linked infrastructure.";
+            d["finance_lifetime"] = "Lifetime";
+            d["finance_today"] = "Today";
+            d["finance_last_14d"] = "Last 14d";
+            d["finance_col_period"] = "Period";
+            d["finance_col_fares"] = "Fares";
+            d["finance_col_forgone"] = "Forgone";
+            d["finance_col_vehicles"] = "Vehicles";
+            d["finance_col_infra"] = "Infra";
+            d["finance_col_net"] = "Net";
+            d["finance_col_veh_pct"] = "Veh %";
+            d["finance_col_full_pct"] = "Full %";
+            d["finance_col_fare_pax"] = "Fare/pax";
+            d["finance_col_net_pax"] = "Net/pax";
+            d["tip_finance_period"] = "Only completed days enter the 14-day total";
+            d["tip_finance_fares"] = "Paid boardings at the observed fare";
+            d["tip_finance_forgone"] = "Fares waived by Free Public Transport";
+            d["tip_finance_vehicles"] = "Vehicle upkeep";
+            d["tip_finance_infra"] = "Depot and linked station upkeep";
+            d["tip_finance_net"] = "Fares less all upkeep";
+            d["tip_finance_veh_pct"] = "Vehicle farebox recovery";
+            d["tip_finance_full_pct"] = "Farebox including infrastructure";
+            d["tip_finance_fare_pax"] = "Revenue per passenger";
+            d["tip_finance_net_pax"] = "Profit (+) or subsidy (−) per passenger";
+            d["chart_heading"] = "Daily history chart";
+            d["tip_chart_heading"] = "Choose a statistic and the number of completed days to display.";
+            d["chart_statistic"] = "Chart statistic";
+            d["tip_chart_statistic"] = "Choose what each bar shows.";
+            d["chart_metric_boardings"] = "Boardings";
+            d["chart_metric_net_profit"] = "Net profit";
+            d["chart_metric_transfers"] = "Transfers";
+            d["chart_metric_left_behind"] = "Left behind";
+            d["tip_chart_metric"] = "Show daily {0}";
+            d["chart_range"] = "Chart range";
+            d["tip_chart_range"] = "Number of completed days shown in the chart.";
+            d["chart_days_14"] = "14 days";
+            d["chart_days_30"] = "30 days";
+            d["tip_chart_days_14"] = "Show up to 14 completed days";
+            d["tip_chart_days_30"] = "Show up to 30 completed days";
+            d["chart_selection"] = "{0} • last {1} completed days";
+            d["chart_day_night_legend"] = "blue: day, purple: night";
+            d["tip_chart_selection"] = "The selection changes this chart. Today appears after the game day ends.";
+            d["chart_empty"] = "No completed days yet. The first {0} bar appears after a game day ends.";
+            d["tip_chart_bar"] = "Day {0} • {1}  {2}";
+            d["city_modes_heading"] = "Modes    /    lifetime boardings and finances";
+            d["tip_city_modes"] = "Speed = distance divided by time across all completed, validated legs";
+            d["tip_mode_share"] = "{0} share of lifetime boardings";
+            d["city_mode_totals"] = "{0} lines     {1} vehicles     {2} boardings      {3}";
+            d["tip_mode_speed"] = "Time-weighted speed";
+            d["city_mode_finances"] = "Fares  {0}     Upkeep  {1}     Net  {2}     Farebox  {3}";
+            d["city_mode_cost_breakdown"] = "Vehicles  {0}     Infrastructure  {1}";
+            d["city_district_heading"] = "District rankings    /    click to focus";
+            d["tip_district_sample"] = "Compares sampled car and public transport trips by people living in each district.\nThe percentage shows the share of those trips made by car or public transport.\nCovers today and the previous 13 days. Only districts with at least 200 residents and 25 sampled trips are ranked.";
+            d["district_most_car"] = "Most car-dependent";
+            d["district_most_transit"] = "Most transit-reliant";
+            d["district_busiest"] = "Busiest by boardings";
+            d["district_busiest_per_1000"] = "Busiest per 1,000";
+            d["district_best_hub"] = "Best transfer hub";
+            d["district_most_stranded"] = "Most stranded";
+            d["district_best_farebox"] = "Best farebox";
+            d["district_worst_farebox"] = "Worst farebox";
+            d["district_trip_rate"] = "{0}     {1} trips / 1,000";
+            d["tip_district_trip_sample"] = "Sample: {0} car trips, {1} public transport trips. Residents: {2}.";
+            d["district_per_1000"] = "{0} / 1,000";
+            d["tip_district_boardings"] = "Lifetime boardings by stop district";
+            d["district_transfer_count"] = "{0} transfers";
+            d["tip_district_transfers"] = "Lifetime transfers at the origin platform";
+            d["district_waiting_issues"] = "{0} left behind     {1} bored";
+            d["tip_district_waiting_issues"] = "Today and 13 prior days";
+            d["tip_district_farebox"] = "Lifetime boarding revenue / upkeep. Line costs are split evenly across stops.";
+            d["district_insufficient"] = "{0}     •     Insufficient data";
+            d["tip_district_no_qualifying"] = "No qualifying district";
+            d["city_leaders_heading"] = "Hall of Fame & Shame    /    click to open a line";
+            d["tip_city_leaders"] = "Current lines only. Financial results include infrastructure.";
+            d["leader_ridden_lifetime"] = "Most ridden • lifetime";
+            d["leader_ridden_today"] = "Most ridden • today";
+            d["leader_profitable"] = "Most profitable";
+            d["leader_subsidy"] = "Biggest subsidy";
+            d["leader_fastest"] = "Fastest";
+            d["leader_slowest"] = "Slowest";
+            d["leader_transfers"] = "Most transfers";
+            d["leader_boardings"] = "{0} boardings";
+            d["leader_outgoing"] = "{0} outgoing";
+            d["tip_leader_lifetime"] = "Lifetime since tracking began";
+            d["leader_no_qualifying"] = "{0}     •     No qualifying line";
+            d["tip_transit_mode"] = "Transit mode";
+            return d;
+        }
+        public static string T(string key) { return active[key]; }
+        public static string F(string key, params object[] args) { return string.Format(T(key), args); }
+        public static string Mode(string value)
+        {
+            switch (value)
+            {
+                case "All": return T("filter_all");
+                case "Bus": return T("mode_bus");
+                case "Tram": return T("mode_tram");
+                case "Metro": return T("mode_metro");
+                case "Train": return T("mode_train");
+                case "Ferry": return T("mode_ferry");
+                case "Air": return T("mode_air");
+                case "Mono": return T("mode_mono");
+                case "Trolley": return T("mode_trolley");
+                case "Cable": return T("mode_cable");
+                case "Taxi": return T("mode_taxi");
+                case "Blimp": return T("mode_blimp");
+                case "Sightseeing": return T("mode_sightseeing_bus");
+                case "Evac": return T("mode_evacuation_bus");
+                case "Other": return T("mode_other");
+                case "Tours": return T("mode_tours");
+                case "Post": return T("mode_post");
+                default: return value;
+            }
+        }
+        private static string DirectoryPath()
+        {
+            try
+            {
+                foreach (var plugin in ColossalFramework.Plugins.PluginManager.instance.GetPluginsInfo())
+                    foreach (var a in plugin.GetAssemblies())
+                        if (a == typeof(Loc).Assembly) return Path.Combine(plugin.modPath, "Translations");
+            }
+            catch (Exception) { }
+            string path = typeof(Loc).Assembly.Location;
+            return string.IsNullOrEmpty(path) ? null : Path.Combine(Path.GetDirectoryName(path), "Translations");
+        }
+        private static string Tokens(string value)
+        {
+            List<string> tokens = new List<string>();
+            foreach (System.Text.RegularExpressions.Match m in System.Text.RegularExpressions.Regex.Matches(value, @"\{[^{}]+\}|[{}]"))
+                tokens.Add(m.Value);
+            tokens.Sort(StringComparer.Ordinal);
+            return string.Join("|",tokens.ToArray());
+        }
+        private static string DecodeValue(string value)
+        {
+            return System.Text.RegularExpressions.Regex.Replace(value,
+                @"\\(?:u[0-9A-Fa-f]{4}|[\\nrtf:=#! ])", delegate(System.Text.RegularExpressions.Match m)
+                {
+                    if (m.Value[1] == 'u')
+                        return ((char)Convert.ToInt32(m.Value.Substring(2), 16)).ToString();
+                    switch (m.Value[1])
+                    {
+                        case 'n': return "\n";
+                        case 'r': return "\r";
+                        case 't': return "\t";
+                        case 'f': return "\f";
+                        default: return m.Value.Substring(1);
+                    }
+                });
+        }
+        private static Dictionary<string,string> Read(string path)
+        {
+            Dictionary<string,string> result = new Dictionary<string,string>(English);
+            foreach (string line in File.ReadAllLines(path, new System.Text.UTF8Encoding(false,true)))
+            {
+                int i = line.IndexOf('=');
+                if (i < 1 || (line.TrimStart().StartsWith("#") || line.TrimStart().StartsWith("!"))) continue;
+                string key = line.Substring(0,i).Trim(), original;
+                string value = DecodeValue(line.Substring(i+1));
+                if (!English.TryGetValue(key,out original) || value.Trim().Length == 0 || Tokens(value) != Tokens(original)) continue;
+                result[key] = value;
+            }
+            return result;
+        }
+        private static int Match(string language)
+        {
+            string code = language.ToLowerInvariant().Replace('_','-');
+            int exact = codes.IndexOf(code);
+            if (exact > 0) return exact;
+            if (code == "zh-hant" || code == "zh-hk" || code == "zh-tw") return Math.Max(1,codes.IndexOf("zh-tw"));
+            if ((code == "zh" || code == "zh-hans") && codes.Contains("zh-cn")) return codes.IndexOf("zh-cn");
+            string prefix = code.Split('-')[0];
+            for (int i=1;i<codes.Count;i++) if (codes[i].Split('-')[0] == prefix) return i;
+            return 1;
+        }
+        // Locale filenames determine the displayed language name.
+        private static string NativeLanguageName(string code)
+        {
+            switch (code)
+            {
+                case "en-us": return "English (US)";
+                case "zh":
+                case "zh-cn":
+                case "zh-sg":
+                case "zh-hans": return "简体中文";
+                case "zh-tw":
+                case "zh-hk":
+                case "zh-mo":
+                case "zh-hant": return "繁體中文";
+                case "fr": return "Français";
+                case "et": return "Eesti";
+                case "en": return "English";
+            }
+            // Legacy Mono may not recognize every modern locale or script tag.
+            try
+            {
+                string name = System.Globalization.CultureInfo.GetCultureInfo(code).NativeName;
+                if (!string.IsNullOrEmpty(name)) return name;
+            }
+            catch (ArgumentException) { }
+            return code;
+        }
+        public static void Reload()
+        {
+            codes.Clear(); codes.Add("auto"); codes.Add("en-us");
+            List<Dictionary<string,string>> packs = new List<Dictionary<string,string>>();
+            packs.Add(English); packs.Add(English);
+            try
+            {
+                string dir = DirectoryPath();
+                if (Directory.Exists(dir))
+                {
+                    string[] paths = Directory.GetFiles(dir,"*.txt");
+                    Array.Sort(paths,StringComparer.OrdinalIgnoreCase);
+                    List<string> files = new List<string>(paths);
+                    string[] properties = Directory.GetFiles(dir,"*.properties");
+                    Array.Sort(properties,StringComparer.OrdinalIgnoreCase);
+                    files.AddRange(properties);
+                    foreach (string path in files)
+                    {
+                        string id = Path.GetFileNameWithoutExtension(path).ToLowerInvariant().Replace('_','-');
+                        if (!System.Text.RegularExpressions.Regex.IsMatch(id,@"^[a-z]{2,3}(-[a-z0-9]{2,8})*$")) continue;
+                        try
+                        {
+                            if (id == "en-us")
+                            {
+                                if (packs[1] == English) packs[1] = Read(path);
+                            }
+                            else if (!codes.Contains(id)) { packs.Add(Read(path)); codes.Add(id); }
+                        }
+                        catch (Exception e) { Debug.LogWarning("[TransportStatisticsPlus] " + e.Message); }
+                    }
+                }
+            }
+            catch (Exception e) { Debug.LogWarning("[TransportStatisticsPlus] " + e.Message); }
+            Selected = Math.Max(0,codes.IndexOf(Settings.Language));
+            int index = Selected;
+            if (index == 0)
+            {
+                index = 1;
+                try { index = Match(ColossalFramework.Globalization.LocaleManager.instance.language); }
+                catch (Exception) { }
+            }
+            active = packs[index];
+            Names = new string[codes.Count];
+            Names[0] = T("opt_language_auto");
+            for (int i=1;i<codes.Count;i++)
+                Names[i] = NativeLanguageName(codes[i]);
+        }
+        public static void Select(int index)
+        {
+            if (index < 0 || index >= codes.Count || index == Selected) return;
+            Settings.Language = codes[index];
+            Settings.Save();
+            Reload();
+            if (Loader.InGame)
+            {
+                bool visible = StatsWindowUI.IsVisible;
+                StatsWindowUI.SavePositions();
+                StatsWindowUI.Create();
+                StatsWindowUI.SetVisible(visible);
+            }
+        }
+    }
+
     public static class Strings
     {
 public const string ModName = "Transport Statistics+";
-        public const string ModVersion = "v0.2.0";
-        public const string ModDescription = "City finances, district rankings, transit trends, line heat maps and CSV export.";
+        public const string ModVersion = "v0.3.0";
+        public static string ModDescription { get { return Loc.T("mod_description"); } }
 
-        public const string TabMayor = "Summary";
-        public const string TabAnalyst = "Stats";
-        public const string SubLines = "Lines";
-        public const string SubTransfers = "Transfers";
-        public const string SubStopPain = "Problem Stops";
-        public const string BtnBack = "Back";
-        public const string BtnRefresh = "Refresh";
-        public const string BtnResetStats = "Reset Rolling Line Stats";
-        public const string BtnResetStatsConfirm = "Click again to confirm reset (or Shift+click)";
-        public const string BtnEraseStats = "Erase saved stats";
-        public const string BtnEraseStatsConfirm = "Click again to confirm erase (or Shift+click)";
+        public static string TabMayor { get { return Loc.T("tab_summary"); } }
+        public static string TabAnalyst { get { return Loc.T("tab_stats"); } }
+        public static string SubLines { get { return Loc.T("sub_lines"); } }
+        public static string SubTransfers { get { return Loc.T("sub_transfers"); } }
+        public static string SubStopPain { get { return Loc.T("sub_problem_stops"); } }
+        public static string BtnBack { get { return Loc.T("btn_back"); } }
+        public static string BtnRefresh { get { return Loc.T("btn_refresh"); } }
+        public static string BtnResetStats { get { return Loc.T("btn_reset_stats"); } }
+        public static string BtnResetStatsConfirm { get { return Loc.T("opt_reset_confirm"); } }
+        public static string BtnEraseStats { get { return Loc.T("opt_erase_saved"); } }
+        public static string BtnEraseStatsConfirm { get { return Loc.T("opt_erase_confirm"); } }
 
-        public const string FilterAll = "All";
-        public const string FilterDay = "Day";
-        public const string FilterNight = "Night";
+        public static string FilterAll { get { return Loc.T("filter_all"); } }
+        public static string FilterDay { get { return Loc.T("filter_day"); } }
+        public static string FilterNight { get { return Loc.T("filter_night"); } }
 
-        public const string PresetUrbanist = "Strict";
-        public const string PresetBalanced = "Balanced";
-        public const string PresetRelaxed = "Relaxed";
+        public static string PresetUrbanist { get { return Loc.T("preset_strict"); } }
+        public static string PresetBalanced { get { return Loc.T("preset_balanced"); } }
+        public static string PresetRelaxed { get { return Loc.T("preset_relaxed"); } }
 
-        public const string UnitKmh = "km/h";
-        public const string UnitMph = "mph";
+        public static string UnitKmh { get { return Loc.T("unit_kmh"); } }
+        public static string UnitMph { get { return Loc.T("unit_mph"); } }
 
         // Column headers
-        public const string ColLine = "Line";
-        public const string ColMode = "Mode";
-        public const string ColSpeed = "Speed";
-        public const string ColHeadway = "Headway";
-        public const string ColBunching = "Bunching";
-        public const string ColPeakLoad = "Peak Load";
-        public const string ColLeftBehind = "Left Behind";
-        public const string ColFarebox = "Farebox";
+        public static string ColLine { get { return Loc.T("col_line"); } }
+        public static string ColMode { get { return Loc.T("col_mode"); } }
+        public static string ColSpeed { get { return Loc.T("col_speed"); } }
+        public static string ColHeadway { get { return Loc.T("col_headway"); } }
+        public static string ColBunching { get { return Loc.T("col_bunching"); } }
+        public static string ColPeakLoad { get { return Loc.T("col_peak_load"); } }
+        public static string ColLeftBehind { get { return Loc.T("col_left_behind"); } }
+        public static string ColFarebox { get { return Loc.T("col_farebox"); } }
 
         // Header / control tooltips
-        public const string TipMayorTab =
-            "Short summary of recurring line issues and ridership trends. Click a row to open that line.";
+        public static string TipMayorTab { get { return Loc.T("tip_summary_tab"); } }
 
-        public const string TipAnalystTab =
-            "Line metrics, transfer pairs, and problem stops. Click a line to open its load strip.";
+        public static string TipAnalystTab { get { return Loc.T("tip_stats_tab"); } }
 
-        public const string TipTimeFilter =
-            "Switch metrics between All, Day, and Night.";
+        public static string TipTimeFilter { get { return Loc.T("tip_time_filter"); } }
 
-        public const string TipRefresh =
-            "Refresh now. Data collects passively while simulation is unpaused.";
+        public static string TipRefresh { get { return Loc.T("tip_refresh"); } }
 
         // Column tooltips
-        public const string TipColSpeed =
-            "Average stop-to-stop speed, including dwell and traffic waits (ignores depot trips).\n" +
-            "Measured in sim ticks, so 1x vs 3x does not affect it.";
+        public static string TipColSpeed { get { return Loc.T("tip_col_speed"); } }
 
-        public const string TipColHeadway =
-            "Average in-game minutes between departures at a stop.";
+        public static string TipColHeadway { get { return Loc.T("tip_col_headway"); } }
 
         public static string BunchingTooltip()
         {
             PresetThresholds t = PresetThresholds.Get(Settings.Preset);
             return string.Format(
-                "Spacing variance (CV). Needs 2+ active vehicles and 4+ departure gaps.\n" +
-                "{0} alert threshold: > {1:F2}.",
+                Loc.T("tip_col_bunching"),
                 t.Name, t.MaxBunchingCV);
         }
 
@@ -85,130 +652,106 @@ public const string ModName = "Transport Statistics+";
         {
             PresetThresholds t = PresetThresholds.Get(Settings.Preset);
             return string.Format(
-                "Average load on the busiest stretch.\n" +
-                "Colors: <70% green, 70-95% amber, 95%+ red ({0} alert: >= {1:F0}%).",
+                Loc.T("tip_col_peak_load"),
                 t.Name, t.PeakLoadWarn * 100f);
         }
 
-        public const string TipColLeftBehind =
-            "Times a full vehicle left riders waiting at a stop in the last 30 in-game minutes.\n" +
-            "At shared curbs, riders waiting for another line can trigger this (waiting counts update every ~2 sim seconds).";
+        public static string TipColLeftBehind { get { return Loc.T("tip_col_left_behind"); } }
 
-        public const string TipColFarebox =
-            "Share of vehicle upkeep covered by ticket fares. Drill-down also shows \"w/ infra\" (vehicles + dispatching depots + linked stations).\n" +
-            "Shared intercity hubs charge full station upkeep to calling player lines. Free Public Transport sets ticket income to 0%; older values fade over time.";
+        public static string TipColFarebox { get { return Loc.T("tip_col_farebox"); } }
 
-        public const string TipStripLegend =
-            "Loop from 0% to 100%. Gray = no data yet, Blue <35%, Green 35-70%, Amber 70-95%, Red 95%+.\n" +
-            "Dots show live vehicles (amber = boarding, red = full). Click a dot to jump to it.";
+        public static string TipStripLegend { get { return Loc.T("tip_strip_legend"); } }
 
-        public const string TipTransfers =
-            "Riders who get off one line and board another within 3 sim minutes and 450 m.\n" +
-            "Day/Night bucketing uses the boarding time on the connecting line.";
+        public static string TipTransfers { get { return Loc.T("tip_transfers"); } }
 
-        public const string TipStopPain =
-            "Stops with left-behind events or riders close to giving up (wait counter >= 230/255).\n" +
-            "Shared curbs are tagged; waiting riders are assigned to their nearest stop to reduce cross-line false positives.";
+        public static string TipStopPain { get { return Loc.T("tip_stop_pain"); } }
 
-        public const string TipWarmupSpeed = "Waiting for at least 3 completed stop-to-stop legs (depot trips excluded).";
-        public const string TipWarmupHeadway = "Waiting for at least 2 departures at a stop on this line.";
-        public const string TipWarmupBunching = "Needs 2+ active vehicles and at least 4 departure gaps.";
+        public static string TipWarmupSpeed { get { return Loc.T("tip_warmup_speed"); } }
+        public static string TipWarmupHeadway { get { return Loc.T("tip_warmup_headway"); } }
+        public static string TipWarmupBunching { get { return Loc.T("tip_warmup_bunching"); } }
 
         // Natural, concise note pools for Summary view
-        public static readonly string[] LeftBehindLines = new string[]
-        {
-            "{line} left riders waiting at {stop} after filling up.",
-            "A full {line} pulled out of {stop} while riders were still waiting.",
-            "{line} ran out of room at {stop}, leaving people on the platform.",
-            "Full vehicle on {line} at {stop}; some waiting riders couldn't board.",
-            "Riders were left behind by {line} at {stop}."
-        };
+        public static string[] LeftBehindLines { get { return new string[] {
+            Loc.T("quote_left_behind_0"),
+            Loc.T("quote_left_behind_1"),
+            Loc.T("quote_left_behind_2"),
+            Loc.T("quote_left_behind_3"),
+            Loc.T("quote_left_behind_4")
+        }; } }
 
-        public static readonly string[] CrowdLines = new string[]
-        {
-            "{line} is averaging {load}% full along {leg}.",
-            "{leg} on {line} is sitting near {load}% load.",
-            "{line} is packed past {leg} ({load}% average). Very little margin left.",
-            "Heavy crowding on {line} between {leg} ({load}% avg).",
-            "{line} runs around {load}% capacity on its busiest stretch ({leg})."
-        };
+        public static string[] CrowdLines { get { return new string[] {
+            Loc.T("quote_crowd_0"),
+            Loc.T("quote_crowd_1"),
+            Loc.T("quote_crowd_2"),
+            Loc.T("quote_crowd_3"),
+            Loc.T("quote_crowd_4")
+        }; } }
 
-        public static readonly string[] BunchLines = new string[]
-        {
-            "{line} vehicles are bunching around {stop} (CV {cv}).",
-            "Uneven spacing on {line} near {stop} (CV {cv}). Arrivals are clumping up.",
-            "Departure gaps on {line} broke down near {stop} (CV {cv}).",
-            "{line} is running in convoys past {stop} (CV {cv}).",
-            "Two-at-a-time arrivals showing up on {line} around {stop} (CV {cv})."
-        };
+        public static string[] BunchLines { get { return new string[] {
+            Loc.T("quote_bunch_0"),
+            Loc.T("quote_bunch_1"),
+            Loc.T("quote_bunch_2"),
+            Loc.T("quote_bunch_3"),
+            Loc.T("quote_bunch_4")
+        }; } }
 
-        public static readonly string[] HeadwayLines = new string[]
-        {
-            "{line} averages {hw} min between departures at {stop}.",
-            "Waits on {line} are running around {hw} min near {stop}.",
-            "{line} comes through {stop} roughly every {hw} min.",
-            "Average gap on {line} has stretched to {hw} min.",
-            "Long gaps on {line}: about {hw} min between vehicles."
-        };
+        public static string[] HeadwayLines { get { return new string[] {
+            Loc.T("quote_headway_0"),
+            Loc.T("quote_headway_1"),
+            Loc.T("quote_headway_2"),
+            Loc.T("quote_headway_3"),
+            Loc.T("quote_headway_4")
+        }; } }
 
-        public static readonly string[] SlowLines = new string[]
-        {
-            "{line} is only averaging {spd} stop-to-stop.",
-            "End-to-end speed on {line} sits at {spd}.",
-            "{line} moves at {spd} on average, stops and signals included.",
-            "Slow going on {line}: {spd} average.",
-            "{line} is dragging along at roughly {spd}."
-        };
+        public static string[] SlowLines { get { return new string[] {
+            Loc.T("quote_slow_0"),
+            Loc.T("quote_slow_1"),
+            Loc.T("quote_slow_2"),
+            Loc.T("quote_slow_3"),
+            Loc.T("quote_slow_4")
+        }; } }
 
-        public static readonly string[] PraiseLines = new string[]
-        {
-            "{line} is steady at {hw} min headways and {spd} past {stop}.",
-            "{line} looks consistent: {hw} min gaps, even spacing, {spd} avg.",
-            "Reliable service on {line} ({hw} min avg, {spd}).",
-            "{line} is holding even spacing and {spd} average speed.",
-            "No issues on {line}: {hw} min waits and {spd} overall."
-        };
+        public static string[] PraiseLines { get { return new string[] {
+            Loc.T("quote_praise_0"),
+            Loc.T("quote_praise_1"),
+            Loc.T("quote_praise_2"),
+            Loc.T("quote_praise_3"),
+            Loc.T("quote_praise_4")
+        }; } }
 
-        public static readonly string[] FiscalGoodLines = new string[]
-        {
-            "{line} covers about {fb}% of its vehicle upkeep from fares.",
-            "Ticket income on {line} hits {fb}% of vehicle costs.",
-            "{line} sits at {fb}% farebox recovery (vehicles).",
-            "Strong cost recovery on {line}: {fb}% (vehicles)."
-        };
+        public static string[] FiscalGoodLines { get { return new string[] {
+            Loc.T("quote_fiscal_good_0"),
+            Loc.T("quote_fiscal_good_1"),
+            Loc.T("quote_fiscal_good_2"),
+            Loc.T("quote_fiscal_good_3")
+        }; } }
 
-        public static readonly string[] FiscalLowLines = new string[]
-        {
-            "{line} covers {fb}% of its vehicle upkeep from fares.",
-            "Farebox recovery on {line} is down at {fb}% (vehicles).",
-            "{line} runs mostly on subsidy ({fb}% of vehicle costs).",
-            "Fares cover only {fb}% of {line}'s vehicle costs."
-        };
+        public static string[] FiscalLowLines { get { return new string[] {
+            Loc.T("quote_fiscal_low_0"),
+            Loc.T("quote_fiscal_low_1"),
+            Loc.T("quote_fiscal_low_2"),
+            Loc.T("quote_fiscal_low_3")
+        }; } }
 
-        public static readonly string[] SurgeLines = new string[]
-        {
-            "{line} ridership is up {pct}% over recent days ({prev} to {now}/day).",
-            "Daily boardings on {line} climbed {pct}%, from {prev} to {now}.",
-            "Noticeable increase on {line}: {now}/day vs. {prev}/day earlier (+{pct}%).",
-            "{line} has held a {pct}% ridership jump over several days."
-        };
+        public static string[] SurgeLines { get { return new string[] {
+            Loc.T("quote_surge_0"),
+            Loc.T("quote_surge_1"),
+            Loc.T("quote_surge_2"),
+            Loc.T("quote_surge_3")
+        }; } }
 
-        public static readonly string[] DropLines = new string[]
-        {
-            "{line} ridership is down {pct}% from its earlier baseline ({prev} to {now}/day).",
-            "Boardings on {line} dropped {pct}%, from {prev} to {now}/day.",
-            "{line} has carried {pct}% fewer riders over the last few days.",
-            "Downward trend on {line}: {prev}/day down to {now}/day ({pct}%)."
-        };
+        public static string[] DropLines { get { return new string[] {
+            Loc.T("quote_drop_0"),
+            Loc.T("quote_drop_1"),
+            Loc.T("quote_drop_2"),
+            Loc.T("quote_drop_3")
+        }; } }
 
         public static string PresetTooltip(PresetType preset)
         {
             PresetThresholds t = PresetThresholds.Get(preset);
             return string.Format(
-                "{0} preset\n" +
-                "Max headway: {1:F0} min | Bunching CV: > {2:F2}\n" +
-                "Min road speed: {3} | Min rail speed: {4}\n" +
-                "Peak load warning: >= {5:F0}%",
+                Loc.T("tip_preset_fmt"),
                 t.Name,
                 t.MaxHeadwayMin,
                 t.MaxBunchingCV,
@@ -230,11 +773,11 @@ public const string ModName = "Transport Statistics+";
         {
             if (Settings.UseMph)
             {
-                if (meters >= 1609.34f) return (meters / 1609.34f).ToString("F2") + " mi";
-                return (meters * 3.28084f).ToString("F0") + " ft";
+                if (meters >= 1609.34f) return (meters / 1609.34f).ToString("F2") + " " + Loc.T("unit_mi");
+                return (meters * 3.28084f).ToString("F0") + " " + Loc.T("unit_ft");
             }
-            if (meters >= 1000f) return (meters / 1000f).ToString("F2") + " km";
-            return meters.ToString("F0") + " m";
+            if (meters >= 1000f) return (meters / 1000f).ToString("F2") + " " + Loc.T("unit_km");
+            return meters.ToString("F0") + " " + Loc.T("unit_m");
         }
     }
     // =========================================================================
@@ -328,6 +871,7 @@ public const string ModName = "Transport Statistics+";
 
     public static class Settings
     {
+        public static string Language = "auto";
         public static PresetType Preset = PresetType.Balanced;
         public static TimeFilter Filter = TimeFilter.All;
         public static bool Large;
@@ -379,6 +923,7 @@ public const string ModName = "Transport Statistics+";
                     if (k == "Preset" && int.TryParse(v, out iv) && iv >= 0 && iv <= 2) Preset = (PresetType)iv;
                     else if (k == "Filter" && int.TryParse(v, out iv) && iv >= 0 && iv <= 2) Filter = (TimeFilter)iv;
                     else if (k == "Large" && bool.TryParse(v, out bv)) Large = bv;
+                    else if (k == "Language") Language = v;
                     else if (k == "Shortcut" && int.TryParse(v, out iv) && iv >= 0 && iv < Shortcuts.Length) Shortcut = iv;
                     else if (k == "UseMph" && bool.TryParse(v, out bv)) UseMph = bv;
                     else if (k == "ShowFallbackButton" && bool.TryParse(v, out bv)) ShowFallbackButton = bv;
@@ -409,6 +954,7 @@ public const string ModName = "Transport Statistics+";
                 System.Text.StringBuilder sb = new System.Text.StringBuilder();
                 sb.AppendLine("Preset=" + (int)Preset);
                 sb.AppendLine("Filter=" + (int)Filter);
+                sb.AppendLine("Language=" + Language);
                 sb.AppendLine("Large=" + Large);
                 sb.AppendLine("Shortcut=" + Shortcut);
                 sb.AppendLine("UseMph=" + UseMph);
@@ -512,14 +1058,22 @@ public const string ModName = "Transport Statistics+";
         public void OnSettingsUI(UIHelperBase helper)
         {
             Settings.Load();
-            UIHelperBase g = helper.AddGroup("Display & Controls");
-            g.AddDropdown("Toggle hotkey", Settings.Shortcuts, Settings.Shortcut, delegate(int idx)
+            Loc.Reload();
+            UIHelperBase g = helper.AddGroup(Loc.T("opt_group_display"));
+            g.AddDropdown(Loc.T("opt_language"), Loc.Names, Loc.Selected, delegate(int idx) { Loc.Select(idx); });
+            g.AddButton(Loc.T("opt_help_translate"), delegate()
+            {
+                UnityEngine.Application.OpenURL("https://crowdin.com/project/transport-statistics");
+            });
+            string[] shortcuts = (string[])Settings.Shortcuts.Clone();
+            shortcuts[shortcuts.Length - 1] = Loc.T("opt_hotkey_disabled");
+            g.AddDropdown(Loc.T("opt_hotkey"), shortcuts, Settings.Shortcut, delegate(int idx)
             {
                 if (idx < 0 || idx >= Settings.Shortcuts.Length) return;
                 Settings.Shortcut = idx;
                 Settings.Save();
             });
-            g.AddDropdown("Window size", new string[] { "Compact", "Large" }, Settings.Large ? 1 : 0, delegate(int idx)
+            g.AddDropdown(Loc.T("opt_window_size"), new string[] { Loc.T("opt_window_compact"), Loc.T("opt_window_large") }, Settings.Large ? 1 : 0, delegate(int idx)
             {
                 Settings.Large = idx == 1;
                 Settings.Save();
@@ -531,7 +1085,7 @@ public const string ModName = "Transport Statistics+";
                     StatsWindowUI.SetVisible(visible);
                 }
             });
-            g.AddDropdown("Sensitivity", new string[] { Strings.PresetUrbanist, Strings.PresetBalanced, Strings.PresetRelaxed }, (int)Settings.Preset, delegate(int idx)
+            g.AddDropdown(Loc.T("opt_sensitivity"), new string[] { Strings.PresetUrbanist, Strings.PresetBalanced, Strings.PresetRelaxed }, (int)Settings.Preset, delegate(int idx)
             {
                 if (idx >= 0 && idx <= 2)
                 {
@@ -542,27 +1096,27 @@ public const string ModName = "Transport Statistics+";
                 }
                 StatsWindowUI.RequestRefresh();
             });
-            g.AddCheckbox("Use imperial units (mph / ft / mi)", Settings.UseMph, delegate(bool v)
+            g.AddCheckbox(Loc.T("opt_use_mph"), Settings.UseMph, delegate(bool v)
             {
                 Settings.UseMph = v;
                 Settings.Save();
                 StatsWindowUI.RequestRefresh();
             });
-            g.AddCheckbox("Show floating TS+ button (when UnifiedUI isn't active)", Settings.ShowFallbackButton, delegate(bool v)
+            g.AddCheckbox(Loc.T("opt_show_fallback"), Settings.ShowFallbackButton, delegate(bool v)
             {
                 Settings.ShowFallbackButton = v;
                 Settings.Save();
                 StatsWindowUI.UpdateFallbackButtonVisibility();
             });
-            g.AddCheckbox("Verbose logging (output_log.txt)", Settings.VerboseLog, delegate(bool v)
+            g.AddCheckbox(Loc.T("opt_verbose_log"), Settings.VerboseLog, delegate(bool v)
             {
                 Settings.VerboseLog = v;
                 Settings.Save();
             });
 
-            UIHelperBase a = helper.AddGroup("Actions");
+            UIHelperBase a = helper.AddGroup(Loc.T("opt_group_actions"));
             UIComponent actionsPanel = (a is UIHelper) ? (((UIHelper)a).self as UIComponent) : null;
-            a.AddButton("Toggle window", delegate()
+            a.AddButton(Loc.T("opt_toggle_window"), delegate()
             {
                 StatsWindowUI.ToggleWindow();
             });
@@ -615,13 +1169,13 @@ public const string ModName = "Transport Statistics+";
 
             float cityUntil = -1f;
             ConfirmResetTimer cityTimer = null;
-            const string cityReset = "Reset All-Time City Stats";
+            string cityReset = Loc.T("opt_reset_city");
             UIButton cityButton = a.AddButton(cityReset, delegate()
             {
                 if (Time.realtimeSinceStartup > cityUntil && !Input.GetKey(KeyCode.LeftShift) && !Input.GetKey(KeyCode.RightShift))
                 {
                     cityUntil = Time.realtimeSinceStartup + 4f;
-                    if (cityTimer != null) cityTimer.Arm(4f, "Click again to reset city history");
+                    if (cityTimer != null) cityTimer.Arm(4f, Loc.T("opt_reset_city_confirm"));
                     return;
                 }
                 cityUntil = -1f;
@@ -639,7 +1193,7 @@ public const string ModName = "Transport Statistics+";
                 };
             }
 
-            UIHelperBase s = helper.AddGroup("Save Data");
+            UIHelperBase s = helper.AddGroup(Loc.T("opt_group_save"));
             UIComponent savePanel = (s is UIHelper) ? (((UIHelper)s).self as UIComponent) : null;
             if (savePanel != null)
             {
@@ -673,7 +1227,7 @@ public const string ModName = "Transport Statistics+";
                 bool erased = StatsSerializableData.EraseSavedData();
                 if (!erased)
                 {
-                    if (saveInfoLabel != null) saveInfoLabel.text = "No active city loaded (nothing erased).";
+                    if (saveInfoLabel != null) saveInfoLabel.text = Loc.T("opt_erase_no_city");
                     return;
                 }
                 StatsCollector.ClearStagedSaveData();
@@ -710,7 +1264,7 @@ public const string ModName = "Transport Statistics+";
 
         private static string FormatSaveReadout()
         {
-            return string.Format("Saved size: {0} bytes | Restored lines: {1}",
+            return string.Format(Loc.T("opt_save_readout"),
                 StatsCollector.LastSaveBytes, StatsCollector.LastRestoredLineCount);
         }
     }
@@ -737,6 +1291,7 @@ public const string ModName = "Transport Statistics+";
             }
 
             Settings.Load();
+            Loc.Reload();
             StatsCollector.ResetAll();
             int restored = StatsCollector.ApplyStagedSaveData();
             Threading.ResetTimers();
@@ -3587,7 +4142,7 @@ public const string ModName = "Transport Statistics+";
                 }
             }
             if (!string.IsNullOrEmpty(district)) return district + " #" + (stopIdx + 1);
-            return "Stop #" + (stopIdx + 1);
+            return Loc.F("stop_label_fallback", (stopIdx + 1));
         }
 
         public static string FormatSubService(ItemClass.SubService sub)
@@ -3661,7 +4216,7 @@ public const string ModName = "Transport Statistics+";
         {
             if (sd.TransfersToLine == null || sd.TransfersToLine.Count == 0)
             {
-                return "No transfers recorded yet.";
+                return Loc.T("transfers_none");
             }
 
             List<KeyValuePair<string, int>> items = new List<KeyValuePair<string, int>>();
@@ -3671,12 +4226,12 @@ public const string ModName = "Transport Statistics+";
                 int cnt = RoundTransfer(rawCnt);
                 if (cnt <= 0) continue;
                 LineTrackData destLine;
-                string destName = _lines.TryGetValue(tk.Key, out destLine) ? destLine.Name : ("Line #" + tk.Key);
+                string destName = _lines.TryGetValue(tk.Key, out destLine) ? destLine.Name : (Loc.F("line_label_fallback", tk.Key));
                 items.Add(new KeyValuePair<string, int>(destName, cnt));
             }
             if (items.Count == 0)
             {
-                return "No transfers in this time filter yet.";
+                return Loc.T("transfers_none_filter");
             }
 
             items.Sort(delegate(KeyValuePair<string, int> a, KeyValuePair<string, int> b)
@@ -3685,7 +4240,7 @@ public const string ModName = "Transport Statistics+";
             });
 
             System.Text.StringBuilder sb = new System.Text.StringBuilder();
-            sb.Append("Transfers to:");
+            sb.Append(Loc.T("transfers_to"));
             int show = Math.Min(8, items.Count);
             for (int i = 0; i < show; i++)
             {
@@ -3696,9 +4251,9 @@ public const string ModName = "Transport Statistics+";
             }
             if (items.Count > show)
             {
-                sb.Append("\n(+");
-                sb.Append(items.Count - show);
-                sb.Append(" more lines)");
+                sb.Append("\n" + Loc.F("transfers_more_lines", items.Count - show));
+
+
             }
             return sb.ToString();
         }
@@ -3750,8 +4305,8 @@ public const string ModName = "Transport Statistics+";
             for (int i = 0; i < ld.Legs.Count; i++)
             {
                 LegStatData lg = ld.Legs[i];
-                string fromLabel = lg.FromStopIdx < ld.Stops.Count ? ld.Stops[lg.FromStopIdx].Label : ("Stop #" + (lg.FromStopIdx + 1));
-                string toLabel = lg.ToStopIdx < ld.Stops.Count ? ld.Stops[lg.ToStopIdx].Label : ("Stop #" + (lg.ToStopIdx + 1));
+                string fromLabel = lg.FromStopIdx < ld.Stops.Count ? ld.Stops[lg.FromStopIdx].Label : (Loc.F("stop_label_fallback", (lg.FromStopIdx + 1)));
+                string toLabel = lg.ToStopIdx < ld.Stops.Count ? ld.Stops[lg.ToStopIdx].Label : (Loc.F("stop_label_fallback", (lg.ToStopIdx + 1)));
 
                 if (includeDetail)
                 {
@@ -4949,7 +5504,7 @@ public const string ModName = "Transport Statistics+";
                 notes.Add(next);
                 return false;
             }
-            primary.Tooltip += "\nAlso • " + next.BadgeText + " — " + next.Tooltip;
+            primary.Tooltip += "\n" + Loc.F("tip_note_also", next.BadgeText, next.Tooltip);
             return true;
         }
 
@@ -4972,14 +5527,14 @@ public const string ModName = "Transport Statistics+";
                     MayorNote n = new MayorNote();
                     n.LineId = ls.LineId;
                     n.Severity = 3;
-                    n.BadgeText = "FULL";
+                    n.BadgeText = Loc.T("badge_full");
                     n.BadgeColor = new Color32(224, 78, 72, 255);
-                    string stopName = string.IsNullOrEmpty(ls.WorstPainStopLabel) ? "its busiest stop" : ls.WorstPainStopLabel;
+                    string stopName = string.IsNullOrEmpty(ls.WorstPainStopLabel) ? Loc.T("fallback_busiest_stop") : ls.WorstPainStopLabel;
                     n.Quote = Pick(Strings.LeftBehindLines, seedBase + 11)
                         .Replace("{line}", ls.Name)
                         .Replace("{stop}", stopName);
                     n.Tooltip = string.Format(
-                        "{0} left-behind events (last 30 sim min), {1} bored riders on {2}. Seen across {3} checks.",
+                        Loc.T("tip_note_full"),
                         ls.LeftBehind, ls.BoredTotal, ls.Name, ls.StreakOverflow);
                     if (RecordIssue(notes, ref primary, n)) continue;
                 }
@@ -4990,15 +5545,15 @@ public const string ModName = "Transport Statistics+";
                     MayorNote n = new MayorNote();
                     n.LineId = ls.LineId;
                     n.Severity = 3;
-                    n.BadgeText = "PACKED";
+                    n.BadgeText = Loc.T("badge_packed");
                     n.BadgeColor = new Color32(224, 118, 56, 255);
-                    string legLabel = string.IsNullOrEmpty(ls.PeakLegLabel) ? "peak stretch" : ls.PeakLegLabel;
+                    string legLabel = string.IsNullOrEmpty(ls.PeakLegLabel) ? Loc.T("fallback_peak_stretch") : ls.PeakLegLabel;
                     n.Quote = Pick(Strings.CrowdLines, seedBase + 23)
                         .Replace("{line}", ls.Name)
                         .Replace("{leg}", legLabel)
                         .Replace("{load}", Mathf.RoundToInt(ls.PeakLoad * 100f).ToString());
                     n.Tooltip = string.Format(
-                        "Peak stretch avg: {0:F0}% (limit {1:F0}%, {2} samples, {3} checks).",
+                        Loc.T("tip_note_packed"),
                         ls.PeakLoad * 100f, thr.PeakLoadWarn * 100f, ls.PeakLegLoadSamples, ls.StreakCrowded);
                     if (RecordIssue(notes, ref primary, n)) continue;
                 }
@@ -5009,15 +5564,15 @@ public const string ModName = "Transport Statistics+";
                     MayorNote n = new MayorNote();
                     n.LineId = ls.LineId;
                     n.Severity = 2;
-                    n.BadgeText = "BUNCHING";
+                    n.BadgeText = Loc.T("badge_bunching");
                     n.BadgeColor = new Color32(235, 185, 58, 255);
-                    string stopName = string.IsNullOrEmpty(ls.WorstBunchingStopLabel) ? "mid-route" : ls.WorstBunchingStopLabel;
+                    string stopName = string.IsNullOrEmpty(ls.WorstBunchingStopLabel) ? Loc.T("fallback_mid_route") : ls.WorstBunchingStopLabel;
                     n.Quote = Pick(Strings.BunchLines, seedBase + 37)
                         .Replace("{line}", ls.Name)
                         .Replace("{stop}", stopName)
                         .Replace("{cv}", ls.BunchingCV.ToString("F2"));
                     n.Tooltip = string.Format(
-                        "Bunching CV {0:F2} near {1} (limit {2:F2}, {3} checks).",
+                        Loc.T("tip_note_bunching"),
                         ls.BunchingCV, stopName, thr.MaxBunchingCV, ls.StreakBunching);
                     if (RecordIssue(notes, ref primary, n)) continue;
                 }
@@ -5029,13 +5584,13 @@ public const string ModName = "Transport Statistics+";
                     MayorNote n = new MayorNote();
                     n.LineId = ls.LineId;
                     n.Severity = 2;
-                    n.BadgeText = "SLOW";
+                    n.BadgeText = Loc.T("badge_slow");
                     n.BadgeColor = new Color32(215, 150, 75, 255);
                     n.Quote = Pick(Strings.SlowLines, seedBase + 41)
                         .Replace("{line}", ls.Name)
                         .Replace("{spd}", Strings.FormatSpeed(ls.AvgSpeedKmh));
                     n.Tooltip = string.Format(
-                        "Avg speed {0} (minimum {1}, {2} checks).",
+                        Loc.T("tip_note_slow"),
                         Strings.FormatSpeed(ls.AvgSpeedKmh), Strings.FormatSpeed(minSpd), ls.StreakSlow);
                     if (RecordIssue(notes, ref primary, n)) continue;
                 }
@@ -5046,15 +5601,15 @@ public const string ModName = "Transport Statistics+";
                     MayorNote n = new MayorNote();
                     n.LineId = ls.LineId;
                     n.Severity = 2;
-                    n.BadgeText = "LONG WAIT";
+                    n.BadgeText = Loc.T("badge_long_wait");
                     n.BadgeColor = new Color32(190, 165, 95, 255);
-                    string stopName = string.IsNullOrEmpty(ls.FirstStopLabel) ? "its stops" : ls.FirstStopLabel;
+                    string stopName = string.IsNullOrEmpty(ls.FirstStopLabel) ? Loc.T("fallback_its_stops") : ls.FirstStopLabel;
                     n.Quote = Pick(Strings.HeadwayLines, seedBase + 53)
                         .Replace("{line}", ls.Name)
                         .Replace("{stop}", stopName)
                         .Replace("{hw}", ls.AvgHeadwayMin.ToString("F1"));
                     n.Tooltip = string.Format(
-                        "Avg headway {0:F1} min (max {1:F0} min, {2} checks).",
+                        Loc.T("tip_note_long_wait"),
                         ls.AvgHeadwayMin, thr.MaxHeadwayMin, ls.StreakHeadway);
                     if (RecordIssue(notes, ref primary, n)) continue;
                 }
@@ -5067,7 +5622,7 @@ public const string ModName = "Transport Statistics+";
                         MayorNote n = new MayorNote();
                         n.LineId = ls.LineId;
                         n.Severity = 1;
-                        n.BadgeText = "UP";
+                        n.BadgeText = Loc.T("badge_up");
                         n.BadgeColor = new Color32(90, 185, 224, 255);
                         n.Quote = Pick(Strings.SurgeLines, seedBase + 67)
                             .Replace("{line}", ls.Name)
@@ -5075,7 +5630,7 @@ public const string ModName = "Transport Statistics+";
                             .Replace("{prev}", Mathf.RoundToInt(ls.TrendPrevAvg).ToString())
                             .Replace("{now}", Mathf.RoundToInt(ls.TrendNowAvg).ToString());
                         n.Tooltip = string.Format(
-                            "+{0:F0}% daily ridership for {1} consecutive days.",
+                            Loc.T("tip_note_up"),
                             ls.TrendPct, ls.ConsecutiveSurgeDays);
                         if (RecordIssue(notes, ref primary, n)) continue;
                     }
@@ -5084,7 +5639,7 @@ public const string ModName = "Transport Statistics+";
                         MayorNote n = new MayorNote();
                         n.LineId = ls.LineId;
                         n.Severity = 1;
-                        n.BadgeText = "DOWN";
+                        n.BadgeText = Loc.T("badge_down");
                         n.BadgeColor = new Color32(150, 155, 195, 255);
                         n.Quote = Pick(Strings.DropLines, seedBase + 71)
                             .Replace("{line}", ls.Name)
@@ -5092,7 +5647,7 @@ public const string ModName = "Transport Statistics+";
                             .Replace("{prev}", Mathf.RoundToInt(ls.TrendPrevAvg).ToString())
                             .Replace("{now}", Mathf.RoundToInt(ls.TrendNowAvg).ToString());
                         n.Tooltip = string.Format(
-                            "{0:F0}% ridership dip for {1} consecutive days.",
+                            Loc.T("tip_note_down"),
                             ls.TrendPct, ls.ConsecutiveDropDays);
                         if (RecordIssue(notes, ref primary, n)) continue;
                     }
@@ -5107,12 +5662,12 @@ public const string ModName = "Transport Statistics+";
                         MayorNote n = new MayorNote();
                         n.LineId = ls.LineId;
                         n.Severity = 1;
-                        n.BadgeText = "HIGH REV";
+                        n.BadgeText = Loc.T("badge_high_rev");
                         n.BadgeColor = new Color32(86, 189, 130, 255);
                         n.Quote = Pick(Strings.FiscalGoodLines, seedBase + 83)
                             .Replace("{line}", ls.Name)
                             .Replace("{fb}", Mathf.RoundToInt(fb).ToString());
-                        n.Tooltip = string.Format("{0:F0}% farebox recovery (vehicles).", fb);
+                        n.Tooltip = string.Format(Loc.T("tip_note_high_rev"), fb);
                         if (RecordIssue(notes, ref primary, n)) continue;
                     }
                     if (fb <= thr.FiscalLowPct && ls.ActiveVehicles > 0 && ls.Boardings >= 15)
@@ -5120,12 +5675,12 @@ public const string ModName = "Transport Statistics+";
                         MayorNote n = new MayorNote();
                         n.LineId = ls.LineId;
                         n.Severity = 1;
-                        n.BadgeText = "LOW REV";
+                        n.BadgeText = Loc.T("badge_low_rev");
                         n.BadgeColor = new Color32(165, 135, 200, 255);
                         n.Quote = Pick(Strings.FiscalLowLines, seedBase + 89)
                             .Replace("{line}", ls.Name)
                             .Replace("{fb}", Mathf.RoundToInt(fb).ToString());
-                        n.Tooltip = string.Format("{0:F0}% farebox recovery (vehicles). Common on quieter feeders.", fb);
+                        n.Tooltip = string.Format(Loc.T("tip_note_low_rev"), fb);
                         if (RecordIssue(notes, ref primary, n)) continue;
                     }
                 }
@@ -5139,17 +5694,17 @@ public const string ModName = "Transport Statistics+";
                     MayorNote n = new MayorNote();
                     n.LineId = ls.LineId;
                     n.Severity = 0;
-                    n.BadgeText = "STEADY";
+                    n.BadgeText = Loc.T("badge_steady");
                     n.BadgeColor = new Color32(86, 189, 114, 255);
-                    string stopName = string.IsNullOrEmpty(ls.FirstStopLabel) ? "its corridor" : ls.FirstStopLabel;
+                    string stopName = string.IsNullOrEmpty(ls.FirstStopLabel) ? Loc.T("fallback_its_corridor") : ls.FirstStopLabel;
                     n.Quote = Pick(Strings.PraiseLines, seedBase + 97)
                         .Replace("{line}", ls.Name)
                         .Replace("{hw}", ls.AvgHeadwayMin.ToString("F1"))
                         .Replace("{spd}", Strings.FormatSpeed(ls.AvgSpeedKmh))
                         .Replace("{stop}", stopName);
                     n.Tooltip = string.Format(
-                        "{0:F1} min headway, {1} speed, CV {2}.",
-                        ls.AvgHeadwayMin, Strings.FormatSpeed(ls.AvgSpeedKmh), ls.HasBunching ? ls.BunchingCV.ToString("F2") : "warming up");
+                        Loc.T("tip_note_steady"),
+                        ls.AvgHeadwayMin, Strings.FormatSpeed(ls.AvgSpeedKmh), ls.HasBunching ? ls.BunchingCV.ToString("F2") : Loc.T("cmp_warming_up"));
                     notes.Add(n);
                 }
             }
@@ -5512,7 +6067,7 @@ public const string ModName = "Transport Statistics+";
             _fallbackBtn = view.AddUIComponent(typeof(UIButton)) as UIButton;
             _fallbackBtn.name = "TSP_FallbackToggle";
             _fallbackBtn.text = "TS+";
-            _fallbackBtn.tooltip = Strings.ModName + "\nDrag to move. You can hide this in Options if you use UnifiedUI.";
+            _fallbackBtn.tooltip = Loc.F("tip_fallback_btn", Strings.ModName);
             _fallbackBtn.size = new Vector2(50f, 28f);
             Vector2 resFb = view.GetScreenResolution();
             float fbX = Settings.HasFallbackPos ? Settings.FallbackBtnX : 12f;
@@ -5580,7 +6135,7 @@ public const string ModName = "Transport Statistics+";
 
             _btnMayor = MakeBtn(controls, Strings.TabMayor, 90f, 28f, Strings.TipMayorTab, OnMayorTabClick);
             _btnAnalyst = MakeBtn(controls, Strings.TabAnalyst, 82f, 28f, Strings.TipAnalystTab, OnAnalystTabClick);
-            _btnCity = MakeBtn(controls, "City", 66, 28, "Network, finances and district rankings", delegate
+            _btnCity = MakeBtn(controls, Loc.T("tab_city"), 66, 28, Loc.T("tip_city_tab"), delegate
             {
                 _selectedLineId = 0; _tab = MainTab.City; RequestRefresh();
             });
@@ -5595,7 +6150,7 @@ public const string ModName = "Transport Statistics+";
             _statusLabel.textAlignment = UIHorizontalAlignment.Right;
             _statusLabel.textScale = 0.72f;
             _statusLabel.textColor = new Color32(180, 195, 210, 255);
-            _statusLabel.text = "Ready";
+            _statusLabel.text = Loc.T("status_ready");
 
             // Sub-tab / back strip (rebuilt contextually)
             _subTabBar = _root.AddUIComponent<UIPanel>();
@@ -6051,11 +6606,11 @@ public const string ModName = "Transport Statistics+";
             StyleButton(_btnMayor, _tab == MainTab.Mayor && _selectedLineId == 0);
             StyleButton(_btnAnalyst, _tab == MainTab.Analyst && _selectedLineId == 0);
 
-            _btnPreset.text = "Preset: " + PresetThresholds.Get(Settings.Preset).Name;
+            _btnPreset.text = Loc.F("label_preset", PresetThresholds.Get(Settings.Preset).Name);
             TsplusSetTooltip(_btnPreset, Strings.PresetTooltip(Settings.Preset));
             StyleButton(_btnPreset, false);
 
-            _btnFilter.text = "Time: " + (Settings.Filter == TimeFilter.Day ? Strings.FilterDay : (Settings.Filter == TimeFilter.Night ? Strings.FilterNight : Strings.FilterAll));
+            _btnFilter.text = Loc.F("label_time", (Settings.Filter == TimeFilter.Day ? Strings.FilterDay : (Settings.Filter == TimeFilter.Night ? Strings.FilterNight : Strings.FilterAll)));
             StyleButton(_btnFilter, false);
 
 
@@ -6071,8 +6626,8 @@ public const string ModName = "Transport Statistics+";
                 LineSnapshot target = StatsCollector.BuildLineSnapshot(_selectedLineId, Settings.Filter, out dayIdx);
                 if (target != null)
                 {
-                    SetTextIfChanged(_statusLabel, "Line detail | Day " + dayIdx + (dayIdx < 1 ? "*" : ""));
-                    TsplusSetTooltip(_statusLabel, dayIdx < 1 ? "* = Less than 1 game day collected; numbers are still settling." : "Saved automatically with your city.");
+                    SetTextIfChanged(_statusLabel, Loc.F("status_line_detail", dayIdx, dayIdx < 1 ? "*" : ""));
+                    TsplusSetTooltip(_statusLabel, dayIdx < 1 ? Loc.T("tip_status_settling") : Loc.T("tip_status_saved"));
 
                     if (!viewChanged && _ddCache.IsValidFor(target))
                     {
@@ -6099,8 +6654,8 @@ public const string ModName = "Transport Statistics+";
             }
 
             FullSnapshot snap = _tab == MainTab.City ? StatsCollector.CitySnapshot() : StatsCollector.BuildSnapshot(Settings.Filter);
-            SetTextIfChanged(_statusLabel, snap.Lines.Count + " lines | Day " + snap.CurrentDayIndex + (snap.CurrentDayIndex < 1 ? "*" : ""));
-            TsplusSetTooltip(_statusLabel, snap.CurrentDayIndex < 1 ? "* = Less than 1 game day collected; numbers are still settling." : "Saved automatically with your city.");
+            SetTextIfChanged(_statusLabel, Loc.F("status_lines_overview", snap.Lines.Count, snap.CurrentDayIndex, snap.CurrentDayIndex < 1 ? "*" : ""));
+            TsplusSetTooltip(_statusLabel, snap.CurrentDayIndex < 1 ? Loc.T("tip_status_settling") : Loc.T("tip_status_saved"));
 
             Vector2 savedScroll = viewChanged ? Vector2.zero : _bodyScroll.scrollPosition;
             _ddCache.Invalidate();
@@ -6161,7 +6716,7 @@ public const string ModName = "Transport Statistics+";
 
         // --- MAYOR'S VIEW ---
         private static int _metric, _span = 14;
-        private static readonly string[] Metrics = { "Boardings", "Net profit", "Transfers", "Left behind" };
+        private static string[] Metrics { get { return new string[] { Loc.T("chart_metric_boardings"), Loc.T("chart_metric_net_profit"), Loc.T("chart_metric_transfers"), Loc.T("chart_metric_left_behind") }; } }
         private static readonly Color[] Palette = {
             new Color32(93,201,240,255), new Color32(255,176,91,255), new Color32(138,205,122,255),
             new Color32(187,143,239,255), new Color32(249,125,133,255), new Color32(89,209,187,255),
@@ -6214,13 +6769,13 @@ public const string ModName = "Transport Statistics+";
         {
             UIPanel p = CityRow(25);
             string[] values = b == null
-                ? new string[] { "Period", "Fares", "Forgone", "Vehicles", "Infra", "Net", "Veh %", "Full %", "Fare/pax", "Net/pax" }
+                ? new string[] { Loc.T("finance_col_period"), Loc.T("finance_col_fares"), Loc.T("finance_col_forgone"), Loc.T("finance_col_vehicles"), Loc.T("finance_col_infra"), Loc.T("finance_col_net"), Loc.T("finance_col_veh_pct"), Loc.T("finance_col_full_pct"), Loc.T("finance_col_fare_pax"), Loc.T("finance_col_net_pax") }
                 : new string[] { name, Money(b.Revenue), Money(b.ForgoneRevCents), Money(b.Vehicles), Money(b.Infra),
                     Money(b.Net), Ratio(b.Revenue,b.Vehicles), Ratio(b.Revenue,b.Cost), Per(b.Revenue,b.Riders), Per(b.Net,b.Riders) };
-            string[] tips = { "Only completed days enter the 14-day total", "Paid boardings at the observed fare",
-                "Fares waived by Free Public Transport", "Vehicle upkeep", "Depot and linked station upkeep",
-                "Fares less all upkeep", "Vehicle farebox recovery", "Farebox including infrastructure",
-                "Revenue per passenger", "Profit (+) or subsidy (−) per passenger" };
+            string[] tips = { Loc.T("tip_finance_period"), Loc.T("tip_finance_fares"),
+                Loc.T("tip_finance_forgone"), Loc.T("tip_finance_vehicles"), Loc.T("tip_finance_infra"),
+                Loc.T("tip_finance_net"), Loc.T("tip_finance_veh_pct"), Loc.T("tip_finance_full_pct"),
+                Loc.T("tip_finance_fare_pax"), Loc.T("tip_finance_net_pax") };
             float x = 7;
             for (int i = 0; i < values.Length; i++)
             {
@@ -6237,13 +6792,13 @@ public const string ModName = "Transport Statistics+";
             _columnHeaderBar.isVisible = false;
             SetBodyHeight(422);
             CityStatsData c = snap.City;
-            _statusLabel.text = "City • Day " + (c.Days + 1);
-            _statusLabel.tooltip = "Days since city tracking began or was reset";
+            _statusLabel.text = Loc.F("status_city_day", c.Days + 1);
+            _statusLabel.tooltip = Loc.T("tip_city_day");
             string exportDir = ColossalFramework.IO.DataLocation.localApplicationData;
-            MakeBtn(_subTabBar, "Export CSV", 123, 24,
-                "Save three CSV files to:\n" + exportDir + "\nExisting exports are overwritten.", ExportCsv);
-            UILabel exportLocation = AddCell(_subTabBar, "Folder: " + exportDir, 660,
-                UIHorizontalAlignment.Left, MutedCol(), "CSV export folder:\n" + exportDir);
+            MakeBtn(_subTabBar, Loc.T("btn_export_csv"), 123, 24,
+                Loc.F("tip_export_csv", exportDir), ExportCsv);
+            UILabel exportLocation = AddCell(_subTabBar, Loc.F("csv_folder", exportDir), 660,
+                UIHorizontalAlignment.Left, MutedCol(), Loc.F("tip_csv_folder", exportDir));
             exportLocation.textScale = 0.68f;
             exportLocation.isInteractive = true;
             int vehicles = 0, left = 0, bored = 0, active = 0;
@@ -6256,23 +6811,23 @@ public const string ModName = "Transport Statistics+";
                 CityStatsData.Get(c.Modes, l.ModeId);
             }
             CityDayBucket all = c.Lifetime;
-            Heading("Network overview", "Current network and passenger statistics.");
+            Heading(Loc.T("city_network_heading"), Loc.T("tip_city_network"));
             UIPanel network = CityRow(100);
-            Caption(network, "Active lines  " + active, 9, 2, 190, TextCol(), "Lines with at least one active vehicle.");
-            Caption(network, "Vehicles  " + vehicles, 208, 2, 185, TextCol(), "Vehicles currently assigned to lines.");
-            Caption(network, "Route length  " + Strings.FormatDistance(length), 402, 2, 195, TextCol(), "Total length of completed lines.");
-            Caption(network, "Onboard  " + snap.Onboard.ToString("N0"), 607, 2, 195, TextCol(), "Passengers currently onboard tracked vehicles.");
-            Caption(network, "Lifetime boardings  " + all.Riders.ToString("N0"), 9, 26, 255, TextCol(), "Since city statistics began or were reset.");
-            Caption(network, "Day  " + all.Day.ToString("N0") + "     Night  " + all.Night.ToString("N0"), 276, 26, 245, TextCol(), "Lifetime boardings by time of day.");
-            Caption(network, "Transfers  " + all.Transfers.ToString("N0") + "  (" + Ratio(all.Transfers, all.Riders) + ")", 530, 26, 270, TextCol(), "Transfers as a share of lifetime boardings.");
-            Caption(network, "Today  " + c.Today.Riders.ToString("N0"), 9, 50, 180, TextCol(), "Boardings today.");
-            Caption(network, "Yesterday  " + (c.Days > 0 ? c.History[0].Riders.ToString("N0") : "—"), 208, 50, 180, TextCol(), "Boardings on the previous completed day.");
-            Caption(network, "7-day average  " + (c.Days > 0 ? ((double)c.Recent(7).Riders / Math.Min(7, c.Days)).ToString("N1") : "—"), 402, 50, 390, TextCol(), "Average of up to seven completed days.");
-            Caption(network, "Left behind  " + left.ToString("N0") + "     Bored  " + bored.ToString("N0"), 9, 74, 780, WarnAmber(),
-                "Left behind uses the last 30 simulation minutes. Bored uses the rolling line counters.");
-            Heading("Finances   /   game currency", "Observed boardings × ticket price, excluding free trips. Costs include linked infrastructure.");
-            FinanceRow("", null); FinanceRow("Lifetime", all); FinanceRow("Today", c.Today);
-            FinanceRow("Last 14d", c.Recent(14));
+            Caption(network, Loc.F("city_active_lines", active), 9, 2, 190, TextCol(), Loc.T("tip_city_active_lines"));
+            Caption(network, Loc.F("city_vehicles", vehicles), 208, 2, 185, TextCol(), Loc.T("tip_city_vehicles"));
+            Caption(network, Loc.F("city_route_length", Strings.FormatDistance(length)), 402, 2, 195, TextCol(), Loc.T("tip_city_route_length"));
+            Caption(network, Loc.F("city_onboard", snap.Onboard.ToString("N0")), 607, 2, 195, TextCol(), Loc.T("tip_city_onboard"));
+            Caption(network, Loc.F("city_lifetime_boardings", all.Riders.ToString("N0")), 9, 26, 255, TextCol(), Loc.T("tip_city_lifetime_boardings"));
+            Caption(network, Loc.F("city_day_night", all.Day.ToString("N0"), all.Night.ToString("N0")), 276, 26, 245, TextCol(), Loc.T("tip_city_day_night"));
+            Caption(network, Loc.F("city_transfer_share", all.Transfers.ToString("N0"), Ratio(all.Transfers, all.Riders)), 530, 26, 270, TextCol(), Loc.T("tip_city_transfer_share"));
+            Caption(network, Loc.F("city_today_boardings", c.Today.Riders.ToString("N0")), 9, 50, 180, TextCol(), Loc.T("tip_city_today_boardings"));
+            Caption(network, Loc.F("city_yesterday_boardings", (c.Days > 0 ? c.History[0].Riders.ToString("N0") : "—")), 208, 50, 180, TextCol(), Loc.T("tip_city_yesterday_boardings"));
+            Caption(network, Loc.F("city_avg_boardings", (c.Days > 0 ? ((double)c.Recent(7).Riders / Math.Min(7, c.Days)).ToString("N1") : "—")), 402, 50, 390, TextCol(), Loc.T("tip_city_avg_boardings"));
+            Caption(network, Loc.F("city_waiting_issues", left.ToString("N0"), bored.ToString("N0")), 9, 74, 780, WarnAmber(),
+                Loc.T("tip_city_waiting_issues"));
+            Heading(Loc.T("city_finances_heading"), Loc.T("tip_city_finances"));
+            FinanceRow("", null); FinanceRow(Loc.T("finance_lifetime"), all); FinanceRow(Loc.T("finance_today"), c.Today);
+            FinanceRow(Loc.T("finance_last_14d"), c.Recent(14));
             Chart(c);
             ModeCard(snap);
             DistrictCard(DistrictRows(c));
@@ -6289,32 +6844,32 @@ public const string ModName = "Transport Statistics+";
 
         private static void Chart(CityStatsData c)
         {
-            Heading("Daily history chart", "Choose a statistic and the number of completed days to display.");
+            Heading(Loc.T("chart_heading"), Loc.T("tip_chart_heading"));
             UIPanel controls = CityRow(56);
-            Caption(controls, "Chart statistic", 8, 2, 120, MutedCol(), "Choose what each bar shows.");
+            Caption(controls, Loc.T("chart_statistic"), 8, 2, 120, MutedCol(), Loc.T("tip_chart_statistic"));
             for (int i = 0; i < Metrics.Length; i++)
             {
                 int index = i;
-                UIButton button = MakeBtn(controls, Metrics[i], 112, 24, "Show daily " + Metrics[i].ToLowerInvariant(), delegate
+                UIButton button = MakeBtn(controls, Metrics[i], 112, 24, Loc.F("tip_chart_metric", Metrics[i].ToLowerInvariant()), delegate
                 {
                     _metric = index; RequestRefresh();
                 });
                 button.relativePosition = new Vector3(130 + i * 118, 1);
                 StyleButton(button, _metric == i);
             }
-            Caption(controls, "Chart range", 8, 29, 120, MutedCol(), "Number of completed days shown in the chart.");
-            UIButton days14 = MakeBtn(controls, "14 days", 90, 24, "Show up to 14 completed days", delegate { _span = 14; RequestRefresh(); });
+            Caption(controls, Loc.T("chart_range"), 8, 29, 120, MutedCol(), Loc.T("tip_chart_range"));
+            UIButton days14 = MakeBtn(controls, Loc.T("chart_days_14"), 90, 24, Loc.T("tip_chart_days_14"), delegate { _span = 14; RequestRefresh(); });
             days14.relativePosition = new Vector3(130, 28);
             StyleButton(days14, _span == 14);
-            UIButton days30 = MakeBtn(controls, "30 days", 90, 24, "Show up to 30 completed days", delegate { _span = 30; RequestRefresh(); });
+            UIButton days30 = MakeBtn(controls, Loc.T("chart_days_30"), 90, 24, Loc.T("tip_chart_days_30"), delegate { _span = 30; RequestRefresh(); });
             days30.relativePosition = new Vector3(226, 28);
             StyleButton(days30, _span == 30);
-            Caption(controls, Metrics[_metric] + " • last " + _span + " completed days" +
-                (_metric == 0 ? " • blue: day, purple: night" : ""), 328, 29, 470, TextCol(),
-                "The selection changes this chart. Today appears after the game day ends.").textScale = 0.65f;
+            Caption(controls, Loc.F("chart_selection", Metrics[_metric], _span) +
+                (_metric == 0 ? " • " + Loc.T("chart_day_night_legend") : ""), 328, 29, 470, TextCol(),
+                Loc.T("tip_chart_selection")).textScale = 0.65f;
             UIPanel chart = CityRow(116);
             int n = Math.Min(c.Days, _span);
-            if (n == 0) { Caption(chart, "No completed days yet. The first " + Metrics[_metric].ToLowerInvariant() + " bar appears after a game day ends.", 12, 42, 780, MutedCol(), ""); return; }
+            if (n == 0) { Caption(chart, Loc.F("chart_empty", Metrics[_metric].ToLowerInvariant()), 12, 42, 780, MutedCol(), ""); return; }
             double lo = 0, hi = 0;
             for (int i = 0; i < n; i++)
             {
@@ -6328,8 +6883,8 @@ public const string ModName = "Transport Statistics+";
             {
                 CityDayBucket b = c.History[i];
                 double v = PlotValue(b);
-                string tip = "Day " + (c.Days - i) + " • " + Metrics[_metric] + "  " + v.ToString(_metric == 1 ? "N2" : "N0");
-                if (_metric == 0) tip += "\nDay  " + b.Day + "     Night  " + b.Night;
+                string tip = Loc.F("tip_chart_bar", c.Days - i, Metrics[_metric], v.ToString(_metric == 1 ? "N2" : "N0"));
+                if (_metric == 0) tip += "\n" + Loc.F("city_day_night", b.Day, b.Night);
                 float x = 12 + (_span - i - 1) * pitch;
                 float h = (float)(Math.Abs(v) * scale), w = pitch - 4;
                 if (_metric == 0 && b.Night > 0)
@@ -6348,7 +6903,7 @@ public const string ModName = "Transport Statistics+";
 
         private static void ModeCard(FullSnapshot snap)
         {
-            Heading("Modes    /    lifetime boardings and finances", "Speed = distance divided by time across all completed, validated legs");
+            Heading(Loc.T("city_modes_heading"), Loc.T("tip_city_modes"));
             CityStatsData c = snap.City;
             UIPanel bar = CityRow(22);
             List<int> ids = new List<int>(c.Modes.Keys);
@@ -6362,17 +6917,17 @@ public const string ModName = "Transport Statistics+";
                 foreach (LineSnapshot l in snap.Lines)
                     if (l.ModeId == id) { lines++; vehicles += l.ActiveVehicles; }
                 Color ink = Palette[k++ % Palette.Length];
-                string mode = StatsCollector.FormatSubService((ItemClass.SubService)id);
+                string mode = Loc.Mode(StatsCollector.FormatSubService((ItemClass.SubService)id));
                 string share = Ratio(b.Riders, c.Lifetime.Riders);
                 float w = 794f * b.Riders / Math.Max(1L, c.Lifetime.Riders);
                 if (w > 0) Block(bar, x, 4, w, 14, ink, mode + "  " + share);
                 x += w;
                 UIPanel p = CityRow(46);
-                Caption(p, mode + "    " + share, 8, 1, 170, ink, mode + " share of lifetime boardings");
-                Caption(p, lines + " lines     " + vehicles + " vehicles     " + b.Riders.ToString("N0") + " boardings      " +
-                    (b.Seconds > 0 ? Strings.FormatSpeed((float)(3.6 * b.Meters / b.Seconds)) : "—"), 180, 1, 625, TextCol(), "Time-weighted speed");
-                string finances = "Fares  " + Money(b.Revenue) + "     Upkeep  " + Money(b.Cost) + "     Net  " + Money(b.Net) + "     Farebox  " + Ratio(b.Revenue, b.Cost);
-                Caption(p, finances, 8, 22, 796, MutedCol(), finances + "\nVehicles  " + Money(b.Vehicles) + "     Infrastructure  " + Money(b.Infra));
+                Caption(p, mode + "    " + share, 8, 1, 170, ink, Loc.F("tip_mode_share", mode));
+                Caption(p, Loc.F("city_mode_totals", lines, vehicles, b.Riders.ToString("N0"),
+                    (b.Seconds > 0 ? Strings.FormatSpeed((float)(3.6 * b.Meters / b.Seconds)) : "—")), 180, 1, 625, TextCol(), Loc.T("tip_mode_speed"));
+                string finances = Loc.F("city_mode_finances", Money(b.Revenue), Money(b.Cost), Money(b.Net), Ratio(b.Revenue, b.Cost));
+                Caption(p, finances, 8, 22, 796, MutedCol(), finances + "\n" + Loc.F("city_mode_cost_breakdown", Money(b.Vehicles), Money(b.Infra)));
             }
         }
 
@@ -6426,12 +6981,10 @@ public const string ModName = "Transport Statistics+";
 
         private static void DistrictCard(List<AreaRow> rows)
         {
-            const string sample = "Compares sampled car and public transport trips by people living in each district.\n" +
-                "The percentage shows the share of those trips made by car or public transport.\n" +
-                "Covers today and the previous 13 days. Only districts with at least 200 residents and 25 sampled trips are ranked.";
-            Heading("District rankings    /    click to focus", sample);
-            string[] titles = { "Most car-dependent", "Most transit-reliant", "Busiest by boardings", "Busiest per 1,000",
-                "Best transfer hub", "Most stranded", "Best farebox", "Worst farebox" };
+            string sample = Loc.T("tip_district_sample");
+            Heading(Loc.T("city_district_heading"), sample);
+            string[] titles = { Loc.T("district_most_car"), Loc.T("district_most_transit"), Loc.T("district_busiest"), Loc.T("district_busiest_per_1000"),
+                Loc.T("district_best_hub"), Loc.T("district_most_stranded"), Loc.T("district_best_farebox"), Loc.T("district_worst_farebox") };
             for (int k = 0; k < titles.Length; k++)
             {
                 AreaRow winner = null;
@@ -6449,49 +7002,49 @@ public const string ModName = "Transport Statistics+";
                         int count = k == 0 ? s.Car : s.Transit;
                         double rate = 1000.0 * count / row.Population;
                         score = (double)count / s.Trips;
-                        label = Ratio(count, s.Trips) + "     " + rate.ToString("N1") + " trips / 1,000";
-                        detail = sample + "\nSample: " + s.Car + " car trips, " + s.Transit + " public transport trips. Residents: " + row.Population + ".";
+                        label = Loc.F("district_trip_rate", Ratio(count, s.Trips), rate.ToString("N1"));
+                        detail = sample + "\n" + Loc.F("tip_district_trip_sample", s.Car, s.Transit, row.Population);
                     }
                     else if (k < 4)
                     {
                         if (b.Riders == 0 || (k == 3 && row.Population < 1)) continue;
                         score = k == 2 ? b.Riders : 1000.0 * b.Riders / row.Population;
-                        label = k == 2 ? b.Riders.ToString("N0") : score.ToString("N1") + " / 1,000";
-                        detail = "Lifetime boardings by stop district";
+                        label = k == 2 ? b.Riders.ToString("N0") : Loc.F("district_per_1000", score.ToString("N1"));
+                        detail = Loc.T("tip_district_boardings");
                     }
                     else if (k == 4)
                     {
                         if (b.Transfers == 0) continue;
-                        score = b.Transfers; label = b.Transfers + " transfers";
-                        detail = "Lifetime transfers at the origin platform";
+                        score = b.Transfers; label = Loc.F("district_transfer_count", b.Transfers);
+                        detail = Loc.T("tip_district_transfers");
                     }
                     else if (k == 5)
                     {
                         score = s.Left + s.Bored;
                         if (score == 0) continue;
-                        label = s.Left + " left behind     " + s.Bored + " bored";
-                        detail = "Today and 13 prior days";
+                        label = Loc.F("district_waiting_issues", s.Left, s.Bored);
+                        detail = Loc.T("tip_district_waiting_issues");
                     }
                     else
                     {
                         if (b.Cost <= 0) continue;
                         score = (k == 6 ? 1 : -1) * b.Revenue / b.Cost;
                         label = Ratio(b.Revenue, b.Cost);
-                        detail = "Lifetime boarding revenue / upkeep. Line costs are split evenly across stops.";
+                        detail = Loc.T("tip_district_farebox");
                     }
                     if (score <= best) continue;
                     winner = row; best = score; value = label; tip = detail;
                 }
                 if (winner != null) Highlight(titles[k], winner.Name, value, tip, winner.Focus);
-                else Caption(CityRow(26), titles[k] + "     •     Insufficient data", 9, 2, 790, MutedCol(), k < 2 ? sample : "No qualifying district");
+                else Caption(CityRow(26), Loc.F("district_insufficient", titles[k]), 9, 2, 790, MutedCol(), k < 2 ? sample : Loc.T("tip_district_no_qualifying"));
             }
         }
 
         private static void Leaders(FullSnapshot snap)
         {
-            Heading("Hall of Fame & Shame    /    click to open a line", "Current lines only. Financial results include infrastructure.");
-            string[] titles = { "Most ridden • lifetime", "Most ridden • today", "Most profitable", "Biggest subsidy",
-                "Fastest", "Slowest", "Most transfers" };
+            Heading(Loc.T("city_leaders_heading"), Loc.T("tip_city_leaders"));
+            string[] titles = { Loc.T("leader_ridden_lifetime"), Loc.T("leader_ridden_today"), Loc.T("leader_profitable"), Loc.T("leader_subsidy"),
+                Loc.T("leader_fastest"), Loc.T("leader_slowest"), Loc.T("leader_transfers") };
             CityStatsData c = snap.City;
             for (int i = 0; i < titles.Length; i++)
             {
@@ -6503,7 +7056,7 @@ public const string ModName = "Transport Statistics+";
                     CityDayBucket b = CityStatsData.Get(i == 1 ? c.TodayLines : c.Lines, l.LineId);
                     double score;
                     string label;
-                    if (i <= 1) { score = b.Riders; label = b.Riders + " boardings"; }
+                    if (i <= 1) { score = b.Riders; label = Loc.F("leader_boardings", b.Riders); }
                     else if (i <= 3) { score = i == 2 ? b.Net : -b.Net; label = Money(b.Net); }
                     else if (i <= 5)
                     {
@@ -6511,14 +7064,14 @@ public const string ModName = "Transport Statistics+";
                         score = i == 4 ? l.AvgSpeedKmh : -l.AvgSpeedKmh;
                         label = Strings.FormatSpeed(l.AvgSpeedKmh);
                     }
-                    else { score = b.Transfers; label = b.Transfers + " outgoing"; }
+                    else { score = b.Transfers; label = Loc.F("leader_outgoing", b.Transfers); }
                     if ((i != 5 && score <= 0) || score <= best) continue;
                     winner = l; best = score; value = label;
                 }
                 if (winner != null) Highlight(titles[i], winner.Name, value,
-                    i == 4 || i == 5 ? Strings.TipColSpeed : i == 1 ? "Today" : "Lifetime since tracking began",
+                    i == 4 || i == 5 ? Strings.TipColSpeed : i == 1 ? Loc.T("finance_today") : Loc.T("tip_leader_lifetime"),
                     new LineSelectBinder(winner.LineId).Run);
-                else Caption(CityRow(26), titles[i] + "     •     No qualifying line", 9, 2, 790, MutedCol(), "");
+                else Caption(CityRow(26), Loc.F("leader_no_qualifying", titles[i]), 9, 2, 790, MutedCol(), "");
             }
         }
 
@@ -6572,12 +7125,12 @@ public const string ModName = "Transport Statistics+";
                         w.WriteLine((c.Days + 1 - i) + "," + (i == 0 ? "0" : "1") + "," + b.Left + "," + b.Bored + "," + CsvTotals(b));
                     }
                 }
-                _statusLabel.text = "3 CSV files saved";
+                _statusLabel.text = Loc.T("status_csv_saved");
                 TsplusSetTooltip(_statusLabel, dir);
             }
             catch (Exception ex)
             {
-                _statusLabel.text = "CSV export failed";
+                _statusLabel.text = Loc.T("status_csv_failed");
                 TsplusSetTooltip(_statusLabel, ex.Message);
                 Debug.LogWarning("[TransportStatisticsPlus] CSV export: " + ex.Message);
             }
@@ -6593,8 +7146,8 @@ public const string ModName = "Transport Statistics+";
             hint.textScale = 0.76f;
             hint.textColor = new Color32(180, 195, 212, 255);
             hint.text = snap.Filter == TimeFilter.All
-                ? "Hover a row for numbers, click to open that line."
-                : "Hover a row for numbers, click to open that line. Ridership trends appear under Time: All.";
+                ? Loc.T("summary_hint")
+                : Loc.T("summary_hint_filtered");
 
             _columnHeaderBar.isVisible = false;
             SetBodyHeight(422f);
@@ -6602,7 +7155,7 @@ public const string ModName = "Transport Statistics+";
             List<MayorNote> notes = QuoteEngine.GenerateNotes(snap);
             if (notes.Count == 0)
             {
-                AddEmptyMessage("Still collecting data.\nNotes show up once an issue repeats across a couple of checks (about a minute at 1x).");
+                AddEmptyMessage(Loc.T("summary_empty"));
                 return;
             }
 
@@ -6634,7 +7187,7 @@ public const string ModName = "Transport Statistics+";
                 UILabel lineTag = card.AddUIComponent<UILabel>();
                 lineTag.autoSize = false;
                 lineTag.size = new Vector2(78f, 16f);
-                lineTag.text = ls != null ? ls.ModeName : "";
+                lineTag.text = ls != null ? Loc.Mode(ls.ModeName) : "";
                 lineTag.textScale = 0.62f;
                 lineTag.textColor = new Color32(165, 180, 200, 255);
                 lineTag.textAlignment = UIHorizontalAlignment.Center;
@@ -6696,8 +7249,8 @@ public const string ModName = "Transport Statistics+";
         private static UITextField _searchField;
         private static UIButton[] _pills;
         private static UILabel[] _headers;
-        private static string[] _titles = { Strings.ColLine, Strings.ColMode, Strings.ColSpeed,
-            Strings.ColHeadway, Strings.ColBunching, Strings.ColPeakLoad, Strings.ColLeftBehind, Strings.ColFarebox };
+        private static string[] _titles { get { return new string[] { Strings.ColLine, Strings.ColMode, Strings.ColSpeed,
+            Strings.ColHeadway, Strings.ColBunching, Strings.ColPeakLoad, Strings.ColLeftBehind, Strings.ColFarebox }; } }
 
         private class LineRow
         {
@@ -6771,12 +7324,12 @@ public const string ModName = "Transport Statistics+";
             for (int i = 0; i < Modes.Length; i++)
             {
                 int index = i;
-                _pills[i] = MakeBtn(_subTabBar, Modes[i], 51, 24, "Filter by mode", delegate
+                _pills[i] = MakeBtn(_subTabBar, Loc.Mode(Modes[i]), 51, 24, Loc.T("tip_filter_mode"), delegate
                 {
                     _mode = index; _page = 0; ShowPage(snap);
                 });
             }
-            AddCell(_subTabBar, "Search", 48, UIHorizontalAlignment.Right, MutedCol(), "Line name or ID");
+            AddCell(_subTabBar, Loc.T("label_search"), 48, UIHorizontalAlignment.Right, MutedCol(), Loc.T("tip_search_label"));
             UITextField search = _subTabBar.AddUIComponent<UITextField>();
             _searchField = search;
             search.size = new Vector2(115, 24);
@@ -6793,7 +7346,7 @@ public const string ModName = "Transport Statistics+";
             search.textColor = new Color32(20, 25, 30, 255);
             search.textScale = 0.8f;
             search.padding = new RectOffset(5, 5, 4, 2);
-            search.tooltip = "Search by line name or ID. Press Enter or Escape to return to the game.";
+            search.tooltip = Loc.T("tip_search_field");
             search.text = _query;
             search.eventTextChanged += delegate(UIComponent sender, string value)
             {
@@ -6809,14 +7362,14 @@ public const string ModName = "Transport Statistics+";
                 }
             };
             _headers = new UILabel[8];
-            string[] tips = { "Line name", "Transit mode", Strings.TipColSpeed, Strings.TipColHeadway,
+            string[] tips = { Loc.T("tip_line_name"), Loc.T("tip_transit_mode"), Strings.TipColSpeed, Strings.TipColHeadway,
                 Strings.BunchingTooltip(), Strings.PeakLoadTooltip(), Strings.TipColLeftBehind, Strings.TipColFarebox };
             for (int i = 0; i < 8; i++)
             {
                 int col = i;
                 UILabel h = _headers[i] = AddColHeader(_titles[i], Widths[i],
                     i == 0 ? UIHorizontalAlignment.Left : i == 1 ? UIHorizontalAlignment.Center : UIHorizontalAlignment.Right,
-                    tips[i] + "\nClick to sort or reverse order.");
+                    tips[i] + "\n" + Loc.T("tip_sort"));
                 h.isInteractive = true;
                 ForwardClick(h, delegate
                 {
@@ -6825,11 +7378,11 @@ public const string ModName = "Transport Statistics+";
                 });
             }
             UIPanel nav = CityRow(26);
-            UIButton previous = MakeBtn(nav, "<", 44, 24, "Previous page", delegate { _page--; ShowPage(snap); });
+            UIButton previous = MakeBtn(nav, "<", 44, 24, Loc.T("tip_previous_page"), delegate { _page--; ShowPage(snap); });
             previous.relativePosition = new Vector3(4, 1);
             _pageLabel = Caption(nav, "", 58, 1, 675, TextCol(), "");
             _pageLabel.isInteractive = false;
-            UIButton next = MakeBtn(nav, ">", 44, 24, "Next page", delegate { _page++; ShowPage(snap); });
+            UIButton next = MakeBtn(nav, ">", 44, 24, Loc.T("tip_next_page"), delegate { _page++; ShowPage(snap); });
             next.relativePosition = new Vector3(762, 1);
             ShowPage(snap);
         }
@@ -6855,8 +7408,8 @@ public const string ModName = "Transport Statistics+";
             int pageSize = LinesPerPage;
             int pages = Math.Max(1, (_matches.Count + pageSize - 1) / pageSize);
             _page = Math.Max(0, Math.Min(_page, pages - 1));
-            _pageLabel.text = _matches.Count == 0 ? "No matching lines" :
-                "Page " + (_page + 1) + " / " + pages + "     •     " + _matches.Count + " lines";
+            _pageLabel.text = _matches.Count == 0 ? Loc.T("empty_matching_lines") :
+                Loc.F("status_page", _page + 1, pages, _matches.Count);
             PresetThresholds thr = PresetThresholds.Get(Settings.Preset);
             for (int i = 0; i < pageSize; i++)
             {
@@ -6871,25 +7424,25 @@ public const string ModName = "Transport Statistics+";
                 row.Panel.isVisible = true;
                 row.Id = ls.LineId;
                 row.Swatch.color = ls.Color;
-                row.Set(0, TruncateText(ls.Name, 194f, 0.72f), TextCol(), ls.Name + "\nClick for details");
-                row.Set(1, ls.ModeName, ls.Color, "Active vehicles: " + ls.ActiveVehicles + " | Stops: " + ls.StopCount);
+                row.Set(0, TruncateText(ls.Name, 194f, 0.72f), TextCol(), ls.Name + "\n" + Loc.T("tip_line_details"));
+                row.Set(1, Loc.Mode(ls.ModeName), ls.Color, Loc.F("tip_mode_cell", ls.ActiveVehicles, ls.StopCount));
                 float minSpd = ls.IsRail ? thr.MinRailSpeedKmh : thr.MinRoadSpeedKmh;
                 Color spdCol = !ls.HasSpeed ? MutedCol() : (ls.AvgSpeedKmh < minSpd ? WarnAmber() : GoodGreen());
                 string spdText = ls.HasSpeed ? (Strings.FormatSpeed(ls.AvgSpeedKmh) + (ls.CompletedLegs < 6 ? "*" : "")) : "—";
                 row.Set(2, spdText, spdCol, ls.HasSpeed ? Strings.TipColSpeed : Strings.TipWarmupSpeed);
 
                 Color hwCol = !ls.HasHeadway ? MutedCol() : (ls.AvgHeadwayMin > thr.MaxHeadwayMin ? WarnAmber() : TextCol());
-                string hwText = ls.HasHeadway ? (ls.AvgHeadwayMin.ToString("F1") + "m" + (ls.TotalHeadwayGaps < 6 ? "*" : "")) : "—";
+                string hwText = ls.HasHeadway ? (Loc.F("unit_min_short", ls.AvgHeadwayMin) + (ls.TotalHeadwayGaps < 6 ? "*" : "")) : "—";
                 row.Set(3, hwText, hwCol, ls.HasHeadway ? Strings.TipColHeadway : Strings.TipWarmupHeadway);
 
                 Color bCol = !ls.HasBunching ? MutedCol() : (ls.BunchingCV > thr.MaxBunchingCV ? BadRed() : GoodGreen());
                 string bText = ls.HasBunching ? (ls.BunchingCV.ToString("F2") + (ls.TotalHeadwayGaps < 8 ? "*" : "")) : "—";
-                string bTip = ls.HasBunching ? Strings.BunchingTooltip() : (ls.ActiveVehicles < 2 ? "Only 1 vehicle on this line, so it can't bunch." : Strings.TipWarmupBunching);
+                string bTip = ls.HasBunching ? Strings.BunchingTooltip() : (ls.ActiveVehicles < 2 ? Loc.T("tip_single_vehicle_bunching") : Strings.TipWarmupBunching);
                 row.Set(4, bText, bCol, bTip);
 
                 Color pkCol = !ls.HasPeakLoad ? MutedCol() : (ls.PeakLoad >= 0.95f ? BadRed() : (ls.PeakLoad >= 0.70f ? WarnAmber() : GoodGreen()));
                 string pkTip = Strings.PeakLoadTooltip();
-                row.Set(5, ls.HasPeakLoad ? (Mathf.RoundToInt(ls.PeakLoad * 100f) + "%") : "—", pkCol, ls.HasPeakLoad ? ("Busiest stretch: " + ls.PeakLegLabel + "\n" + pkTip) : pkTip);
+                row.Set(5, ls.HasPeakLoad ? (Mathf.RoundToInt(ls.PeakLoad * 100f) + "%") : "—", pkCol, ls.HasPeakLoad ? (Loc.F("tip_busiest_stretch", ls.PeakLegLabel, pkTip)) : pkTip);
 
                 Color lbCol = ls.LeftBehind > 0 ? BadRed() : MutedCol();
                 row.Set(6, ls.LeftBehind.ToString(), lbCol, Strings.TipColLeftBehind);
@@ -6908,14 +7461,14 @@ public const string ModName = "Transport Statistics+";
         private static void RenderAnalystTransfers(FullSnapshot snap)
         {
             // Widths + 4 * (2+2) = 776 + 16 = 792 <= 810
-            AddColHeader("From Line", 290f, UIHorizontalAlignment.Left, Strings.TipTransfers);
+            AddColHeader(Loc.T("col_from_line"), 290f, UIHorizontalAlignment.Left, Strings.TipTransfers);
             AddColHeader("→", 36f, UIHorizontalAlignment.Center, "");
-            AddColHeader("To Line", 290f, UIHorizontalAlignment.Left, Strings.TipTransfers);
-            AddColHeader("Transfers", 160f, UIHorizontalAlignment.Right, Strings.TipTransfers);
+            AddColHeader(Loc.T("col_to_line"), 290f, UIHorizontalAlignment.Left, Strings.TipTransfers);
+            AddColHeader(Loc.T("col_transfers"), 160f, UIHorizontalAlignment.Right, Strings.TipTransfers);
 
             if (snap.TopTransfers.Count == 0)
             {
-                AddEmptyMessage("No transfers recorded yet.\nThey show up as riders get off one line and board another nearby.");
+                AddEmptyMessage(Loc.T("empty_transfers"));
                 return;
             }
 
@@ -6932,9 +7485,9 @@ public const string ModName = "Transport Statistics+";
 
                 Action openFromLine = new LineSelectBinder(ts.FromLineId).Run;
                 Action openToLine = new LineSelectBinder(ts.ToLineId).Run;
-                AddTruncatedCell(row, ts.FromName, 290f, UIHorizontalAlignment.Left, TextCol(), ts.FromName + "\nOpen origin line", openFromLine);
+                AddTruncatedCell(row, ts.FromName, 290f, UIHorizontalAlignment.Left, TextCol(), ts.FromName + "\n" + Loc.T("tip_origin_line"), openFromLine);
                 AddCell(row, "→", 36f, UIHorizontalAlignment.Center, MutedCol(), "");
-                AddTruncatedCell(row, ts.ToName, 290f, UIHorizontalAlignment.Left, TextCol(), ts.ToName + "\nOpen destination line", openToLine);
+                AddTruncatedCell(row, ts.ToName, 290f, UIHorizontalAlignment.Left, TextCol(), ts.ToName + "\n" + Loc.T("tip_dest_line"), openToLine);
                 AddCell(row, ts.Count.ToString(), 160f, UIHorizontalAlignment.Right, new Color32(92, 185, 224, 255), "");
                 WireWheel(row);
             }
@@ -6943,16 +7496,16 @@ public const string ModName = "Transport Statistics+";
         private static void RenderAnalystStopPain(FullSnapshot snap)
         {
             // Widths + 6 * (2+2) = 760 + 24 = 784 <= 810
-            AddColHeader("Line", 175f, UIHorizontalAlignment.Left, "");
-            AddColHeader("Stop", 205f, UIHorizontalAlignment.Left, "Click a row to jump to the stop.");
-            AddColHeader("Left Behind", 100f, UIHorizontalAlignment.Right, Strings.TipColLeftBehind);
-            AddColHeader("Bored", 80f, UIHorizontalAlignment.Right, "Riders near giving up on waiting (wait counter >= 230/255).");
-            AddColHeader("Waiting", 80f, UIHorizontalAlignment.Right, "Waiting riders near this stop.");
-            AddColHeader("Headway", 115f, UIHorizontalAlignment.Right, Strings.TipColHeadway);
+            AddColHeader(Loc.T("col_line"), 175f, UIHorizontalAlignment.Left, "");
+            AddColHeader(Loc.T("col_stop"), 205f, UIHorizontalAlignment.Left, Loc.T("tip_stop_row_jump_header"));
+            AddColHeader(Loc.T("col_left_behind"), 100f, UIHorizontalAlignment.Right, Strings.TipColLeftBehind);
+            AddColHeader(Loc.T("col_bored"), 80f, UIHorizontalAlignment.Right, Loc.T("tip_stop_col_bored"));
+            AddColHeader(Loc.T("col_waiting"), 80f, UIHorizontalAlignment.Right, Loc.T("tip_stop_col_waiting"));
+            AddColHeader(Loc.T("cmp_row_headway"), 115f, UIHorizontalAlignment.Right, Strings.TipColHeadway);
 
             if (snap.StopPain.Count == 0)
             {
-                AddEmptyMessage("No problem stops yet. Nobody has been left behind or waited too long.");
+                AddEmptyMessage(Loc.T("empty_problem_stops"));
                 return;
             }
 
@@ -6972,15 +7525,15 @@ public const string ModName = "Transport Statistics+";
                 Action focusAction = new StopFocusBinder(nId, pos).Run;
 
                 AddTruncatedCell(row, sp.LineName, 175f, UIHorizontalAlignment.Left, TextCol(), sp.LineName, focusAction);
-                string stopText = sp.IsCoLocated ? (sp.StopLabel + " [shared curb]") : sp.StopLabel;
+                string stopText = sp.IsCoLocated ? (Loc.F("stop_shared_curb", sp.StopLabel)) : sp.StopLabel;
                 string stopTip = sp.IsCoLocated
-                    ? (sp.StopLabel + "\nShared curb: another line has a stop within " + StatsCollector.SharedCurbDistanceMeters.ToString("F1") + " m. Waiting riders are assigned to the nearest stop.")
-                    : (sp.StopLabel + "\nClick to jump to stop.");
+                    ? (sp.StopLabel + "\n" + Loc.F("tip_shared_curb", StatsCollector.SharedCurbDistanceMeters))
+                    : (sp.StopLabel + "\n" + Loc.T("tip_stop_row_jump"));
                 AddTruncatedCell(row, stopText, 205f, UIHorizontalAlignment.Left, TextCol(), stopTip, focusAction);
                 ForwardClick(AddCell(row, sp.LeftBehind.ToString(), 100f, UIHorizontalAlignment.Right, sp.LeftBehind > 0 ? BadRed() : MutedCol(), ""), focusAction);
                 ForwardClick(AddCell(row, sp.Bored.ToString(), 80f, UIHorizontalAlignment.Right, sp.Bored > 0 ? WarnAmber() : MutedCol(), ""), focusAction);
                 ForwardClick(AddCell(row, sp.Waiting.ToString(), 80f, UIHorizontalAlignment.Right, TextCol(), ""), focusAction);
-                ForwardClick(AddCell(row, sp.HasHeadway ? (sp.AvgHeadwayMin.ToString("F1") + "m") : "—", 115f, UIHorizontalAlignment.Right, TextCol(), ""), focusAction);
+                ForwardClick(AddCell(row, sp.HasHeadway ? (Loc.F("unit_min_short", sp.AvgHeadwayMin)) : "—", 115f, UIHorizontalAlignment.Right, TextCol(), ""), focusAction);
 
                 WireWheel(row);
                 row.eventClick += new ActionClickBinder(focusAction, true).OnClick;
@@ -6994,7 +7547,7 @@ public const string ModName = "Transport Statistics+";
             _columnHeaderBar.isVisible = false;
             SetBodyHeight(422f);
 
-            MakeBtn(_subTabBar, Strings.BtnBack, 72f, 24f, "Back to list.", OnBackClick);
+            MakeBtn(_subTabBar, Strings.BtnBack, 72f, 24f, Loc.T("tip_btn_back"), OnBackClick);
 
             UILabel lineTitle = _subTabBar.AddUIComponent<UILabel>();
             lineTitle.autoSize = false;
@@ -7006,13 +7559,13 @@ public const string ModName = "Transport Statistics+";
             lineTitle.clipChildren = true;
 
             ushort openLineId = ls.LineId;
-            MakeBtn(_subTabBar, "Line Info", 100f, 24f, "Open the built-in line info window.", new LineInfoBinder(openLineId).Run);
+            MakeBtn(_subTabBar, Loc.T("btn_line_info"), 100f, 24f, Loc.T("tip_btn_line_info"), new LineInfoBinder(openLineId).Run);
 
-            UIButton btnPain = MakeBtn(_subTabBar, "Worst Stop", 106f, 24f, "Jump to the stop with the most left-behind / bored riders.", _ddCache.PainBinder.Run);
-            UIButton btnBunch = MakeBtn(_subTabBar, "Bunching Spot", 120f, 24f, "Jump to the stop with the most uneven departure gaps.", _ddCache.BunchBinder.Run);
+            UIButton btnPain = MakeBtn(_subTabBar, Loc.T("btn_worst_stop"), 106f, 24f, Loc.T("tip_btn_worst_stop"), _ddCache.PainBinder.Run);
+            UIButton btnBunch = MakeBtn(_subTabBar, Loc.T("btn_bunching_spot"), 120f, 24f, Loc.T("tip_btn_bunching_spot"), _ddCache.BunchBinder.Run);
 
             UIPanel spark = CityRow(48);
-            Caption(spark, "Boardings • 14 days", 8, 12, 170, TextCol(), "Completed game days");
+            Caption(spark, Loc.T("line_history_heading"), 8, 12, 170, TextCol(), Loc.T("tip_line_history"));
             for (int i = 0; i < 14; i++)
                 _ddCache.Spark[i] = Block(spark, 182 + i * 44, 42, 38, 2, GoodGreen(), "");
 
@@ -7025,7 +7578,7 @@ public const string ModName = "Transport Statistics+";
             WireWheel(stripCard);
 
             UILabel stripTitle = stripCard.AddUIComponent<UILabel>();
-            stripTitle.text = "Route Load & Vehicles";
+            stripTitle.text = Loc.T("strip_title");
             stripTitle.textScale = 0.72f;
             stripTitle.textColor = new Color32(195, 210, 226, 255);
             stripTitle.relativePosition = new Vector3(12f, 8f);
@@ -7076,16 +7629,16 @@ public const string ModName = "Transport Statistics+";
             }
 
             float lx = 16f;
-            lx = AddLegendLabel(stripCard, "Load:", lx, 84f, 36f);
-            lx = AddLegendSwatch(stripCard, LoadToColor(false, 0f), "No data", lx, 84f, 48f);
+            lx = AddLegendLabel(stripCard, Loc.T("legend_load"), lx, 84f, 36f);
+            lx = AddLegendSwatch(stripCard, LoadToColor(false, 0f), Loc.T("legend_no_data"), lx, 84f, 48f);
             lx = AddLegendSwatch(stripCard, LoadToColor(true, 0.20f), "<35%", lx, 84f, 36f);
             lx = AddLegendSwatch(stripCard, LoadToColor(true, 0.50f), "35-70%", lx, 84f, 44f);
             lx = AddLegendSwatch(stripCard, LoadToColor(true, 0.80f), "70-95%", lx, 84f, 44f);
             lx = AddLegendSwatch(stripCard, LoadToColor(true, 0.98f), "95%+", lx, 84f, 36f);
             lx = AddLegendLabel(stripCard, "|  Vehicles:", lx + 4f, 84f, 66f);
-            lx = AddLegendSwatch(stripCard, new Color32(245, 248, 252, 255), "Moving", lx, 84f, 44f);
-            lx = AddLegendSwatch(stripCard, WarnAmber(), "Boarding", lx, 84f, 54f);
-            AddLegendSwatch(stripCard, BadRed(), "Full", lx, 84f, 32f);
+            lx = AddLegendSwatch(stripCard, new Color32(245, 248, 252, 255), Loc.T("legend_moving"), lx, 84f, 44f);
+            lx = AddLegendSwatch(stripCard, WarnAmber(), Loc.T("legend_boarding"), lx, 84f, 54f);
+            AddLegendSwatch(stripCard, BadRed(), Loc.T("legend_full"), lx, 84f, 32f);
 
             // 2) Day vs Night Comparison Card (split cleanly into 4 rows)
             UIPanel cmpCard = _bodyScroll.AddUIComponent<UIPanel>();
@@ -7101,16 +7654,16 @@ public const string ModName = "Transport Statistics+";
             cmpTitle.autoSize = false;
             cmpTitle.size = new Vector2(cmpCard.width - 16f, 18f);
             cmpTitle.verticalAlignment = UIVerticalAlignment.Middle;
-            cmpTitle.text = "Day vs. Night";
+            cmpTitle.text = Loc.T("cmp_title");
             cmpTitle.textScale = 0.78f;
             cmpTitle.textColor = new Color32(220, 230, 242, 255);
             WireWheel(cmpTitle);
 
-            AddComparisonRowCells(cmpCard, "Metric", "Day", "Night", "All", true, "");
-            UILabel[] cmpSpd  = AddComparisonRowCells(cmpCard, "Speed", "", "", "", false, "");
-            UILabel[] cmpHw   = AddComparisonRowCells(cmpCard, "Headway", "", "", "", false, "");
-            UILabel[] cmpLoad = AddComparisonRowCells(cmpCard, "Peak Load", "", "", "", false, "");
-            UILabel[] cmpRec  = AddComparisonRowCells(cmpCard, "Farebox", "", "", "", false, Strings.TipColFarebox);
+            AddComparisonRowCells(cmpCard, Loc.T("cmp_col_metric"), Loc.T("filter_day"), Loc.T("filter_night"), Loc.T("filter_all"), true, "");
+            UILabel[] cmpSpd  = AddComparisonRowCells(cmpCard, Loc.T("cmp_row_speed"), "", "", "", false, "");
+            UILabel[] cmpHw   = AddComparisonRowCells(cmpCard, Loc.T("cmp_row_headway"), "", "", "", false, "");
+            UILabel[] cmpLoad = AddComparisonRowCells(cmpCard, Loc.T("cmp_row_peak_load"), "", "", "", false, "");
+            UILabel[] cmpRec  = AddComparisonRowCells(cmpCard, Loc.T("cmp_row_farebox"), "", "", "", false, Strings.TipColFarebox);
 
             // 3) Per-Stop List
             UILabel stopHeader = _bodyScroll.AddUIComponent<UILabel>();
@@ -7119,7 +7672,7 @@ public const string ModName = "Transport Statistics+";
             stopHeader.verticalAlignment = UIVerticalAlignment.Bottom;
             stopHeader.textScale = 0.76f;
             stopHeader.textColor = new Color32(195, 210, 226, 255);
-            stopHeader.text = "Stops";
+            stopHeader.text = Loc.T("stops_heading");
             WireWheel(stopHeader);
 
             UILabel[][] stopCells = new UILabel[ls.Stops.Count][];
@@ -7138,11 +7691,11 @@ public const string ModName = "Transport Statistics+";
                 Action focusStop = new NodeFocusBinder(nodeId).Run;
 
                 UILabel[] cells = new UILabel[6];
-                cells[0] = AddTruncatedCell(row, ss.Label, 220f, UIHorizontalAlignment.Left, TextCol(), ss.Label + "\nClick to jump to stop #" + (ss.StopIndex + 1), focusStop);
+                cells[0] = AddTruncatedCell(row, ss.Label, 220f, UIHorizontalAlignment.Left, TextCol(), ss.Label + "\n" + Loc.F("tip_stop_index_jump", ss.StopIndex + 1), focusStop);
                 cells[1] = AddCell(row, "", 105f, UIHorizontalAlignment.Left, TextCol(), Strings.TipColHeadway);
-                cells[2] = AddCell(row, "", 95f, UIHorizontalAlignment.Left, TextCol(), "Waiting riders near this stop.");
+                cells[2] = AddCell(row, "", 95f, UIHorizontalAlignment.Left, TextCol(), Loc.T("tip_stop_col_waiting"));
                 cells[3] = AddCell(row, "", 120f, UIHorizontalAlignment.Left, MutedCol(), Strings.TipColLeftBehind);
-                cells[4] = AddCell(row, "", 95f, UIHorizontalAlignment.Left, MutedCol(), "Riders close to giving up on waiting.");
+                cells[4] = AddCell(row, "", 95f, UIHorizontalAlignment.Left, MutedCol(), Loc.T("tip_stop_col_bored_short"));
                 cells[5] = AddCell(row, "", 125f, UIHorizontalAlignment.Right, new Color32(92, 185, 224, 255), "");
                 for (int c = 1; c < 6; c++) ForwardClick(cells[c], focusStop);
 
@@ -7188,9 +7741,9 @@ public const string ModName = "Transport Statistics+";
                 bar.size = new Vector2(38, height);
                 bar.relativePosition = new Vector3(182 + i * 44, 43 - height);
                 bar.color = index < 0 ? MutedCol() : GoodGreen();
-                TsplusSetTooltip(bar, index < 0 ? "No history" : "Day " + (ls.DayNumber - 14 + i + 1) + " • " + value + " boardings");
+                TsplusSetTooltip(bar, index < 0 ? Loc.T("line_history_empty") : Loc.F("tip_line_history_day", ls.DayNumber - 14 + i + 1, value));
             }
-            string fullTitle = ls.Name + "  (" + ls.ModeName + " \u2022 " + ls.ActiveVehicles + " veh \u2022 " + Strings.FormatDistance(ls.TotalLengthMeters) + ")";
+            string fullTitle = Loc.F("line_detail_title", ls.Name, Loc.Mode(ls.ModeName), ls.ActiveVehicles, Strings.FormatDistance(ls.TotalLengthMeters));
             SetTextIfChanged(_ddCache.TitleLabel, TruncateText(fullTitle, 400f, 0.88f));
             TsplusSetTooltip(_ddCache.TitleLabel, fullTitle);
 
@@ -7208,21 +7761,21 @@ public const string ModName = "Transport Statistics+";
                 UIPanel seg = _ddCache.SegPanels[i];
                 SetColorIfChanged(seg, LoadToColor(lg.HasLoad, lg.AvgLoad));
                 TsplusSetTooltip(seg, string.Format(
-                    "{0} \u2192 {1}\nDistance: {2}\nLoad: {3}  |  Peak: {4}\nSpeed: {5}",
+                    Loc.T("tip_seg_fmt"),
                     lg.FromLabel,
                     lg.ToLabel,
                     Strings.FormatDistance(lg.DistanceMeters),
-                    lg.HasLoad ? (Mathf.RoundToInt(lg.AvgLoad * 100f) + "%") : "no data",
+                    lg.HasLoad ? (Mathf.RoundToInt(lg.AvgLoad * 100f) + "%") : Loc.T("cmp_no_data"),
                     lg.HasLoad ? (Mathf.RoundToInt(lg.PeakLoad * 100f) + "%") : "\u2014",
-                    lg.HasSpeed ? Strings.FormatSpeed(lg.AvgSpeedKmh) : "no data"));
+                    lg.HasSpeed ? Strings.FormatSpeed(lg.AvgSpeedKmh) : Loc.T("cmp_no_data")));
 
                 if (i < ls.Stops.Count)
                 {
                     StopSnapshot ss = ls.Stops[i];
                     TsplusSetTooltip(_ddCache.TickPanels[i], string.Format(
-                        "{0}\nWait (Headway): {1}  |  Waiting: {2}\nLeft Behind: {3}  |  Bored: {4}",
+                        Loc.T("tip_tick_fmt"),
                         ss.Label,
-                        ss.HasHeadway ? (ss.AvgHeadwayMin.ToString("F1") + " min") : "warming up",
+                        ss.HasHeadway ? (Loc.F("unit_min", ss.AvgHeadwayMin)) : Loc.T("cmp_warming_up"),
                         ss.Waiting, ss.LeftBehind, ss.Bored));
                 }
             }
@@ -7260,8 +7813,8 @@ public const string ModName = "Transport Statistics+";
                 binder.VehicleId = dot.VehicleId;
                 binder.Pos = dot.Position;
                 TsplusSetTooltip(marker, string.Format(
-                    "Vehicle #{0} ({1})\nPassengers: {2} / {3}\nClick to jump to it.",
-                    dot.VehicleId, dot.IsStopped ? "Boarding" : "Moving", dot.Pax, dot.MaxPax));
+                    Loc.T("tip_vehicle_fmt"),
+                    dot.VehicleId, dot.IsStopped ? Loc.T("vehicle_boarding") : Loc.T("vehicle_moving"), dot.Pax, dot.MaxPax));
                 marker.isVisible = true;
                 activeDotIdx++;
             }
@@ -7276,17 +7829,17 @@ public const string ModName = "Transport Statistics+";
             }
 
             // Comparison rows (4 distinct rows, clear wording)
-            SetTextIfChanged(_ddCache.CmpSpd[0], ls.HasDaySpeed ? Strings.FormatSpeed(ls.DaySpeedKmh) : "\u2014 (collecting)");
-            SetTextIfChanged(_ddCache.CmpSpd[1], ls.HasNightSpeed ? Strings.FormatSpeed(ls.NightSpeedKmh) : "\u2014 (collecting)");
-            SetTextIfChanged(_ddCache.CmpSpd[2], ls.HasAllSpeed ? (Strings.FormatSpeed(ls.AllSpeedKmh) + (ls.CompletedLegsAll < 6 ? "*" : "")) : "warming up");
+            SetTextIfChanged(_ddCache.CmpSpd[0], ls.HasDaySpeed ? Strings.FormatSpeed(ls.DaySpeedKmh) : Loc.T("cmp_collecting"));
+            SetTextIfChanged(_ddCache.CmpSpd[1], ls.HasNightSpeed ? Strings.FormatSpeed(ls.NightSpeedKmh) : Loc.T("cmp_collecting"));
+            SetTextIfChanged(_ddCache.CmpSpd[2], ls.HasAllSpeed ? (Strings.FormatSpeed(ls.AllSpeedKmh) + (ls.CompletedLegsAll < 6 ? "*" : "")) : Loc.T("cmp_warming_up"));
 
-            SetTextIfChanged(_ddCache.CmpHw[0], ls.HasDayHeadway ? (ls.DayHeadwayMin.ToString("F1") + " min") : "\u2014 (collecting)");
-            SetTextIfChanged(_ddCache.CmpHw[1], ls.HasNightHeadway ? (ls.NightHeadwayMin.ToString("F1") + " min") : "\u2014 (collecting)");
-            SetTextIfChanged(_ddCache.CmpHw[2], ls.HasAllHeadway ? (ls.AllHeadwayMin.ToString("F1") + " min" + (ls.TotalHeadwayGapsAll < 6 ? "*" : "")) : "warming up");
+            SetTextIfChanged(_ddCache.CmpHw[0], ls.HasDayHeadway ? (Loc.F("unit_min", ls.DayHeadwayMin)) : Loc.T("cmp_collecting"));
+            SetTextIfChanged(_ddCache.CmpHw[1], ls.HasNightHeadway ? (Loc.F("unit_min", ls.NightHeadwayMin)) : Loc.T("cmp_collecting"));
+            SetTextIfChanged(_ddCache.CmpHw[2], ls.HasAllHeadway ? (Loc.F("unit_min", ls.AllHeadwayMin) + (ls.TotalHeadwayGapsAll < 6 ? "*" : "")) : Loc.T("cmp_warming_up"));
 
-            SetTextIfChanged(_ddCache.CmpLoad[0], ls.HasDayPeakLoad ? (Mathf.RoundToInt(ls.DayPeakLoad * 100f) + "%") : "\u2014 (collecting)");
-            SetTextIfChanged(_ddCache.CmpLoad[1], ls.HasNightPeakLoad ? (Mathf.RoundToInt(ls.NightPeakLoad * 100f) + "%") : "\u2014 (collecting)");
-            SetTextIfChanged(_ddCache.CmpLoad[2], ls.HasAllPeakLoad ? (Mathf.RoundToInt(ls.AllPeakLoad * 100f) + "% busiest stretch") : "warming up");
+            SetTextIfChanged(_ddCache.CmpLoad[0], ls.HasDayPeakLoad ? (Mathf.RoundToInt(ls.DayPeakLoad * 100f) + "%") : Loc.T("cmp_collecting"));
+            SetTextIfChanged(_ddCache.CmpLoad[1], ls.HasNightPeakLoad ? (Mathf.RoundToInt(ls.NightPeakLoad * 100f) + "%") : Loc.T("cmp_collecting"));
+            SetTextIfChanged(_ddCache.CmpLoad[2], ls.HasAllPeakLoad ? (Loc.F("cmp_busiest_stretch_pct", Mathf.RoundToInt(ls.AllPeakLoad * 100f))) : Loc.T("cmp_warming_up"));
 
             string dayRec = FormatFareboxPair(ls.HasDayFarebox, ls.DayFareboxPctDirect, ls.IsLowSampleDayFarebox,
                                               ls.HasDayFareboxFull, ls.DayFareboxPctFull, ls.IsLowSampleDayFareboxFull);
@@ -7304,15 +7857,15 @@ public const string ModName = "Transport Statistics+";
                 StopSnapshot ss = ls.Stops[i];
                 UILabel[] cells = _ddCache.StopCells[i];
                 SetTextIfChanged(cells[0], TruncateText(ss.Label, 220f, 0.72f));
-                TsplusSetTooltip(cells[0].parent, ss.Label + "\nClick to jump to stop #" + (ss.StopIndex + 1));
-                SetTextIfChanged(cells[1], "Headway: " + (ss.HasHeadway ? (ss.AvgHeadwayMin.ToString("F1") + "m") : "\u2014"));
-                SetTextIfChanged(cells[2], "Waiting: " + ss.Waiting);
-                SetTextIfChanged(cells[3], "Left behind: " + ss.LeftBehind);
+                TsplusSetTooltip(cells[0].parent, ss.Label + "\n" + Loc.F("tip_stop_index_jump", ss.StopIndex + 1));
+                SetTextIfChanged(cells[1], Loc.F("lbl_headway", (ss.HasHeadway ? (Loc.F("unit_min_short", ss.AvgHeadwayMin)) : "\u2014")));
+                SetTextIfChanged(cells[2], Loc.F("lbl_waiting", ss.Waiting));
+                SetTextIfChanged(cells[3], Loc.F("lbl_left_behind", ss.LeftBehind));
                 SetTextColorIfChanged(cells[3], ss.LeftBehind > 0 ? BadRed() : MutedCol());
-                SetTextIfChanged(cells[4], "Bored: " + ss.Bored);
+                SetTextIfChanged(cells[4], Loc.F("lbl_bored", ss.Bored));
                 SetTextColorIfChanged(cells[4], ss.Bored > 0 ? WarnAmber() : MutedCol());
-                SetTextIfChanged(cells[5], "Transfers: " + ss.HubTransfers);
-                string xferTip = (string.IsNullOrEmpty(ss.TransferBreakdown) ? "No transfers recorded yet." : ss.TransferBreakdown) +
+                SetTextIfChanged(cells[5], Loc.F("lbl_transfers", ss.HubTransfers));
+                string xferTip = (string.IsNullOrEmpty(ss.TransferBreakdown) ? Loc.T("transfers_none") : ss.TransferBreakdown) +
                     "\n\n" + Strings.TipTransfers;
                 TsplusSetTooltip(cells[5], xferTip);
             }
@@ -7367,10 +7920,10 @@ public const string ModName = "Transport Statistics+";
 
         private static string FormatFareboxPair(bool hasDir, float dirPct, bool dirLow, bool hasFull, float fullPct, bool fullLow)
         {
-            if (!hasDir && !hasFull) return "\u2014 (collecting)";
+            if (!hasDir && !hasFull) return Loc.T("cmp_collecting");
             string dStr = hasDir ? (Mathf.RoundToInt(dirPct) + "%" + (dirLow ? "*" : "")) : "\u2014";
             string fStr = hasFull ? (Mathf.RoundToInt(fullPct) + "%" + (fullLow ? "*" : "")) : "\u2014";
-            return dStr + " (w/ infra: " + fStr + ")";
+            return Loc.F("cmp_with_depots", dStr, fStr);
         }
 
         private static UIButton MakeBtn(UIPanel parent, string text, float w, float h, string tooltip, Action onClick)
@@ -7582,4 +8135,3 @@ public const string ModName = "Transport Statistics+";
         private static Color BadRed() { return new Color32(235, 92, 84, 255); }
     }
 }
-
