@@ -1,0 +1,12 @@
+# Transport Statistics+ v0.3.0 translation delta (from v0.2.0)
+# UTF-8 | key=value
+# Translate new values and merge them into the existing locale file.
+# Remove language_name from existing files; language names are derived from filenames.
+# No existing translation values have changed.
+
+# --- New strings ---
+opt_help_translate=Help translate on Crowdin
+tip_transit_mode=Transit mode
+
+# --- Removed key ---
+# language_name
