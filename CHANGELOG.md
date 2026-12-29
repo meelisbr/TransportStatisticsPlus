@@ -37,3 +37,12 @@
 - Expanded financial analysis and historical performance tracking.
 - Reworked UI navigation, chart controls, tooltips, and layout consistency.
 - Improved statistics accuracy, simulation-thread performance, and save-data reliability.
+
+## v0.3.0 — 2026-12-29
+- Implemented localization through external UTF-8 `.txt` and `.properties` files with 385 translatable strings.
+- Added automatic game language detection, manual language selection, and persistent language preferences.
+- Implemented dynamic language discovery and native language names based on locale filenames.
+- Added per-string English fallback and placeholder validation for incomplete or incompatible translations.
+- Added British English and partial Simplified Chinese localization.
+- Integrated Crowdin for community translations, including a contribution button in Mod Options.
+- Enabled distribution of new language packs without recompiling the mod.
