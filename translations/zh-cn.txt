@@ -1,0 +1,433 @@
+# Transport Statistics+ v0.2.0 translation template (UTF-8, key=value)
+# Updated against v0.2.0 of TransportStatisticsPlus.cs; localization integration is pending.
+# Legacy keys retained for compatibility. Keep keys, placeholders, and literal \n escapes intact; translate values only.
+# Copy this file to Translations/<lang>.txt (e.g. Translations/fr.txt) to translate.
+# Keep every placeholder in the current English value unchanged, including format specifiers such as {0:F1}.
+# Use \n for line breaks. Lines starting with # are comments.
+# Optional display name shown in the Options > Language dropdown:
+language_name=简体中文
+
+# --- General & Navigation ---
+mod_description=城市财政、区划排名、交通趋势、线路热力图和 CSV 导出。
+tab_summary=概览
+tab_stats=统计
+sub_lines=线路
+sub_transfers=换乘
+sub_problem_stops=问题站点
+btn_back=返回
+btn_refresh=刷新
+btn_reset_stats=重置滚动线路统计
+btn_line_info=线路信息
+btn_worst_stop=最差站点
+btn_bunching_spot=串车点
+tip_fallback_btn={0}\n拖动可移动位置。如果使用 UnifiedUI，可在选项中隐藏此按钮。
+tip_uui_btn={0}（Ctrl+Shift+T）
+status_ready=就绪
+status_line_detail=线路详情 | 第 {0} 天{1}
+status_lines_overview={0} 条线路 | 第 {1} 天{2}
+tip_status_settling=* = 收集数据不足 1 个游戏日；数值仍在稳定中。
+tip_status_saved=随城市存档自动保存。
+
+# --- Filters, Presets & Units ---
+filter_all=全部
+filter_day=日间
+filter_night=夜间
+label_preset=预设：{0}
+label_time=时段：{0}
+preset_strict=严格
+preset_balanced=均衡
+preset_relaxed=宽松
+tip_preset_fmt={0}预设\n最大发车间隔：{1:F0} 分钟 | 串车 CV：> {2:F2}\n最低道路速度：{3} | 最低轨道速度：{4}\n峰值满载率警告：≥ {5:F0}%
+fare_direct=仅车辆
+fare_full=含场站
+unit_kmh=km/h
+unit_mph=mph
+unit_km=km
+unit_m=m
+unit_mi=mi
+unit_ft=ft
+unit_min_short={0:F1}分
+unit_min={0:F1} 分钟
+unit_veh_short=辆
+
+# --- Transit Modes ---
+mode_bus=公交
+mode_tram=有轨电车
+mode_metro=地铁
+mode_train=火车
+mode_ferry=渡轮
+mode_air=航空
+mode_mono=单轨
+mode_trolley=无轨电车
+mode_cable=缆车
+mode_taxi=出租车
+mode_blimp=飞艇
+mode_sightseeing_bus=观光
+mode_evacuation_bus=疏散
+
+# --- Table Columns ---
+col_line=线路
+col_mode=方式
+col_speed=速度
+col_headway=发车间隔
+col_bunching=串车
+col_peak_load=峰值满载率
+col_left_behind=滞留事件
+col_farebox=票款回收率
+col_from_line=出发线路
+col_to_line=换乘线路
+col_transfers=换乘量
+col_stop=站点
+col_bored=不耐烦
+col_waiting=候车人数
+
+# --- Tooltips ---
+tip_summary_tab=线路常见问题与客流趋势的简要总结。点击一行可打开该线路。
+tip_stats_tab=线路指标、换乘配对和问题站点。点击线路可查看其满载率分布条。
+tip_time_filter=在全部、日间和夜间之间切换统计指标的时间范围。
+tip_unit_toggle=在公制与英制单位之间切换速度和距离的显示方式。
+tip_fare_mode=“仅车辆”只计算车辆维护成本；“含场站”还会计入该交通方式场站／车站维护成本的分摊额。
+tip_refresh=立即刷新。模拟未暂停时，模组会在后台持续收集数据。
+tip_col_speed=平均站间速度，包含停站上下客和交通等待时间（不含回场／出场行程）。\n按模拟 tick 计算，因此不受 1 倍速或 3 倍速影响。
+tip_col_headway=站点发车的平均游戏内间隔（分钟）。
+tip_col_bunching=车距波动程度（变异系数 CV）。需要至少 2 辆运营车辆和 4 个发车间隔样本。\n{0} 预警阈值：> {1:F2}。
+tip_col_peak_load=最繁忙区段的平均满载率。\n颜色：<70% 绿色，70–95% 琥珀色，≥95% 红色（{0} 预警：≥ {1:F0}%）。
+tip_col_left_behind=最近 30 个游戏分钟内，满员车辆未能接上站点乘客而离站的次数。\n在共用站台处，等待其他线路的乘客也可能触发此计数（候车人数约每 2 个模拟秒更新一次）。
+tip_col_farebox=票款收入可覆盖车辆维护成本的比例。展开详情还显示“含设施”口径（车辆＋调度场站＋关联车站）。\n共用的城际枢纽会将全额车站维护成本计入停靠的玩家线路。“免费公共交通”会将票款收入设为 0%；历史数值会随时间逐渐淡出。
+tip_strip_legend=色条对应线路 0% 到 100% 的区段。灰色 = 暂无数据，蓝色 <35%，绿色 35–70%，琥珀色 70–95%，红色 ≥95%。\n圆点表示实时车辆（琥珀色 = 上下客中，红色 = 已满员）。点击圆点可跳转到该车辆。
+tip_transfers=在 3 个模拟分钟内、450 米范围内，从一条线路下车后改乘另一条线路的乘客。\n日间／夜间归类按乘客在接续线路的上车时间划分。
+tip_stop_pain=发生过乘客滞留，或候车乘客接近放弃等待（等待计数 ≥ 230/255）的站点。\n共用站台会带有标记；候车乘客会归入最近的站点，以减少跨线路误判。
+tip_warmup_speed=正在等待至少 3 个完成的站间区间（不含回场／出场行程）。
+tip_warmup_headway=正在等待该线路在某一站点完成至少 2 次发车。
+tip_warmup_bunching=需要至少 2 辆运营车辆和至少 4 个发车间隔样本。
+tip_single_vehicle_bunching=该线路仅有 1 辆运营车辆，因此不会出现串车。
+tip_busiest_stretch=最繁忙区段：{0}\n{1}
+tip_col_line_click=点击一行可查看其满载率分布条。
+tip_col_mode=公共交通方式。
+tip_line_row_click=点击可打开线路详情。
+tip_mode_cell=运营车辆：{0} | 站点：{1}
+tip_origin_line=打开出发线路
+tip_dest_line=打开目的线路
+tip_stop_row_jump_header=点击一行可跳转到该站点。
+tip_stop_row_jump=点击可跳转到站点。
+tip_stop_col_bored=接近放弃等待的乘客（等待计数 ≥ 230/255）。
+tip_stop_col_waiting=此站点附近的候车乘客人数。
+tip_stop_col_bored_short=接近放弃等待的乘客人数。
+tip_btn_back=返回列表。
+tip_btn_line_info=打开游戏内置的线路信息窗口。
+tip_btn_worst_stop=跳转到滞留／不耐烦乘客最多的站点。
+tip_btn_bunching_spot=跳转到发车间隔最不均的站点。
+tip_stop_index_jump=点击跳转到 #{0} 号站点
+tip_seg_fmt={0} → {1}\n距离：{2}\n满载率：{3}  |  峰值：{4}\n速度：{5}
+tip_tick_fmt={0}\n候车（发车间隔）：{1}  |  候车人数：{2}\n滞留事件：{3}  |  不耐烦：{4}
+tip_vehicle_fmt={1} 车辆 #{0}\n乘客：{2} / {3}\n点击可跳转到该车辆。
+tip_transfers_window=在 3 个模拟分钟和 450 米范围内换乘线路的乘客。
+
+# --- Summary View & Badges ---
+summary_hint=悬停一行可查看数值，点击可打开该线路。
+summary_empty=仍在收集数据。\n当问题在多次检查中重复出现时，此处会显示提示（1 倍速下约需一分钟）。
+badge_full=满载
+badge_packed=拥挤
+badge_bunching=串车
+badge_slow=缓慢
+badge_long_wait=间隔过长
+badge_up=上升
+badge_down=下降
+badge_high_rev=回收率高
+badge_low_rev=回收率低
+badge_steady=稳定
+fallback_busiest_stop=最繁忙的站点
+fallback_peak_stretch=最繁忙区段
+fallback_mid_route=线路中段
+fallback_its_stops=沿线站点
+fallback_its_corridor=沿线区段
+tip_note_full=在{2}发生 {0} 次乘客滞留（最近 30 个模拟分钟），有 {1} 名乘客接近放弃等待。已在 {3} 次检查中出现。
+tip_note_packed=最繁忙区段平均满载率：{0:F0}%（上限 {1:F0}%，{2} 个样本，{3} 次检查）。
+tip_note_bunching={1} 附近串车 CV 为 {0:F2}（上限 {2:F2}，{3} 次检查）。
+tip_note_slow=平均速度 {0}（最低要求 {1}，{2} 次检查）。
+tip_note_long_wait=平均发车间隔 {0:F1} 分钟（上限 {1:F0} 分钟，{2} 次检查）。
+tip_note_up=日客运量连续 {1} 天上升（+{0:F0}%）。
+tip_note_down=客运量连续 {1} 天下降（降幅 {0:F0}%）。
+tip_note_high_rev=票款回收率 {0:F0}%（仅车辆）。
+tip_note_low_rev=票款回收率 {0:F0}%（仅车辆）。在客流较少的接驳线路上较常见。
+tip_note_steady=发车间隔 {0:F1} 分钟，速度 {1}，串车 CV {2}。
+tip_warming_up=数据积累中
+
+# --- Stats Sub-tabs & Line Drill-Down ---
+empty_lines=暂无已建成的线路。
+empty_transfers=尚未记录到换乘。\n当乘客从一条线路下车并改乘附近的另一条线路时，换乘记录会显示在此处。
+empty_problem_stops=暂无问题站点。没有乘客被滞留，也没有人等待过久。
+strip_title=线路满载率与车辆
+legend_load=满载率：
+legend_no_data=无数据
+legend_vehicles=车辆：
+legend_moving=行驶中
+legend_boarding=上下客中
+legend_full=已满员
+cmp_title=昼夜对比
+cmp_col_metric=指标
+cmp_row_speed=速度
+cmp_row_headway=发车间隔
+cmp_row_peak_load=峰值满载率
+cmp_row_farebox=票款回收率
+cmp_collecting=—（收集中）
+cmp_collecting_short=收集中
+cmp_warming_up=数据积累中
+cmp_no_data=无数据
+cmp_busiest_stretch_pct=最繁忙区段 {0}%
+cmp_with_depots={0}（含设施：{1}）
+stops_heading=站点
+stop_label_fallback=站点 #{0}
+line_label_fallback=线路 #{0}
+lbl_headway=发车间隔：{0}
+lbl_waiting=候车人数：{0}
+lbl_left_behind=滞留事件：{0}
+lbl_bored=不耐烦：{0}
+lbl_transfers=换乘量：{0}
+transfers_none=尚未记录到换乘。
+transfers_none_filter=此时间筛选范围内暂无换乘记录。
+transfers_to=换乘至：
+transfers_more_lines=（另有 {0} 条线路）
+vehicle_boarding=上下客中
+vehicle_moving=行驶中
+
+# --- Options Menu ---
+opt_group_display=显示与控制
+opt_language=语言（重新打开选项菜单以更新这些标签）
+opt_help_translate=在 Crowdin 上协助翻译
+opt_language_auto=自动（游戏语言）
+opt_sensitivity=灵敏度
+opt_use_mph=使用英制单位（mph / ft / mi）
+opt_show_fallback=显示悬浮 TS+ 按钮（未启用 UnifiedUI 时）
+opt_verbose_log=详细日志（output_log.txt）
+opt_group_actions=操作
+opt_toggle_window=开关窗口
+opt_reset_stats=重置滚动线路统计
+opt_reset_confirm=再次点击确认重置（或按住 Shift 点击）
+opt_group_save=存档数据
+opt_save_readout=已保存大小：{0} 字节 | 已恢复线路：{1}
+opt_save_note=重置／清除的更改将在下次保存城市时写入城市文件。
+opt_erase_saved=清除已保存的统计数据
+opt_erase_confirm=再次点击确认清除（或按住 Shift 点击）
+
+# --- Summary Quote Pools (keep the placeholders in each current value intact) ---
+quote_left_behind_0={line} 在 {stop} 满员离站，留下了候车乘客。
+quote_left_behind_1=一辆满员的 {line} 驶离了 {stop}，站台上仍有乘客在等待。
+quote_left_behind_2={line} 在 {stop} 车内已满载，部分乘客只能留在站台上。
+quote_left_behind_3={line} 在 {stop} 有车辆满员，部分候车乘客未能上车。
+quote_left_behind_4=部分乘客在 {stop} 未能乘上 {line}，只能继续等待。
+
+quote_crowd_0={line} 在 {leg} 的平均满载率为 {load}%。
+quote_crowd_1={line} 的 {leg} 满载率维持在 {load}% 左右。
+quote_crowd_2={line} 在 {leg} 的平均满载率已达 {load}%，余量非常有限。
+quote_crowd_3={line} 的 {leg} 客流拥挤（平均满载率 {load}%）。
+quote_crowd_4={line} 在最繁忙区段（{leg}）的运行满载率约为 {load}%。
+
+quote_bunch_0={line} 的车辆在 {stop} 附近出现串车（CV {cv}）。
+quote_bunch_1={line} 在 {stop} 附近车距不均（CV {cv}），车辆正扎堆到站。
+quote_bunch_2={line} 在 {stop} 附近的发车间隔规律被打乱（CV {cv}）。
+quote_bunch_3={line} 的车辆正成群结队地经过 {stop}（CV {cv}）。
+quote_bunch_4={line} 在 {stop} 附近常有两车同时到达的情况（CV {cv}）。
+
+quote_headway_0={line} 在 {stop} 的平均发车间隔为 {hw} 分钟。
+quote_headway_1={line} 在 {stop} 附近的候车时间约为 {hw} 分钟。
+quote_headway_2={line} 大约每 {hw} 分钟经过 {stop} 一次。
+quote_headway_3={line} 的平均发车间隔已拉长到 {hw} 分钟。
+quote_headway_4={line} 的发车间隔偏长：车辆之间约相隔 {hw} 分钟。
+
+quote_slow_0={line} 的站间平均速度仅为 {spd}。
+quote_slow_1={line} 的全程平均速度只有 {spd}。
+quote_slow_2={line} 平均行驶速度为 {spd}（含停站和信号等待）。
+quote_slow_3={line} 行驶缓慢：平均速度为 {spd}。
+quote_slow_4={line} 的行驶速度缓慢，仅约 {spd}。
+
+quote_praise_0={line} 在 {stop} 附近运行平稳，发车间隔 {hw} 分钟，速度 {spd}。
+quote_praise_1={line} 表现稳定：间隔 {hw} 分钟、车距均匀，平均速度 {spd}。
+quote_praise_2={line} 服务可靠（平均间隔 {hw} 分钟，平均速度 {spd}）。
+quote_praise_3={line} 保持均匀车距，平均速度为 {spd}。
+quote_praise_4={line} 暂无明显问题：候车时间约 {hw} 分钟，整体速度 {spd}。
+
+quote_fiscal_good_0={line} 的票款约可覆盖 {fb}% 的车辆维护成本。
+quote_fiscal_good_1={line} 的票款收入相当于车辆维护成本的 {fb}%。
+quote_fiscal_good_2={line} 的票款回收率为 {fb}%（仅车辆）。
+quote_fiscal_good_3={line} 的成本回收表现良好：{fb}%（仅车辆）。
+
+quote_fiscal_low_0={line} 仅有 {fb}% 的车辆维护成本由票款支付。
+quote_fiscal_low_1={line} 的票款回收率偏低，仅为 {fb}%（仅车辆）。
+quote_fiscal_low_2={line} 主要依靠补贴运营（仅覆盖 {fb}% 的车辆成本）。
+quote_fiscal_low_3={line} 的车辆成本仅 {fb}% 由票款承担。
+
+quote_surge_0={line} 客运量较此前上升 {pct}%（日均由 {prev} 增至 {now}）。
+quote_surge_1={line} 的日均上车人次增长 {pct}%，从 {prev} 增至 {now}。
+quote_surge_2={line} 客流明显增加：目前日均 {now}，此前为 {prev}（+{pct}%）。
+quote_surge_3={line} 已连续数日维持 {pct}% 的客运量增幅。
+
+quote_drop_0={line} 客运量较此前基准下降 {pct}%（日均由 {prev} 降至 {now}）。
+quote_drop_1={line} 的上车人次下降 {pct}%，日均从 {prev} 降至 {now}。
+quote_drop_2=过去几天，{line} 的客运量减少了 {pct}%。
+quote_drop_3={line} 客流呈下降趋势：日均从 {prev} 降至 {now}（降幅 {pct}%）。
+
+# --- v0.2.0: Navigation, settings & line statistics ---
+tab_city=城市
+tip_city_tab=路网、财政与区划排名
+opt_hotkey=窗口开关快捷键
+opt_hotkey_disabled=已禁用
+opt_window_size=窗口尺寸
+opt_window_compact=紧凑
+opt_window_large=大号
+opt_reset_city=重置城市历史累计统计
+opt_reset_city_confirm=再次点击以重置城市历史数据
+opt_erase_no_city=未加载进行中的城市（未清除任何数据）。
+mode_other=其他
+mode_tours=旅游
+mode_post=邮政
+tip_filter_mode=按交通方式筛选
+label_search=搜索
+tip_search_label=线路名称或 ID
+tip_search_field=按线路名称或 ID 搜索。按 Enter 或 Esc 键返回游戏。
+tip_line_name=线路名称
+tip_sort=点击可排序或反转排序方向。
+tip_previous_page=上一页
+tip_next_page=下一页
+empty_matching_lines=没有匹配的线路
+status_page=第 {0} / {1} 页     •     共 {2} 条线路
+tip_line_details=点击查看详情
+summary_hint_filtered=悬停一行可查看数值，点击可打开该线路。客流趋势显示在“时段：全部”下。
+tip_note_also=此外 • {0} — {1}
+stop_shared_curb={0} [共用站台]
+tip_shared_curb=共用站台：另一条线路在 {0:F1} 米范围内设有站点。候车乘客会归入最近的站点。
+line_history_heading=上车人次 • 14 天
+tip_line_history=已完整结束的游戏日
+line_history_empty=暂无历史数据
+tip_line_history_day=第 {0} 天 • 上车 {1} 人次
+line_detail_title={0}  ({1} • {2} 辆 • {3})
+
+# --- v0.2.0: City network overview & CSV export ---
+status_city_day=城市 • 第 {0} 天
+tip_city_day=自开始城市统计或上次重置以来经过的天数
+btn_export_csv=导出 CSV
+tip_export_csv=将 3 个 CSV 文件保存到：\n{0}\n现有导出文件将被覆盖。
+csv_folder=文件夹：{0}
+tip_csv_folder=CSV 导出文件夹：\n{0}
+status_csv_saved=已保存 3 个 CSV 文件
+status_csv_failed=CSV 导出失败
+city_network_heading=路网概览
+tip_city_network=当前路网与客流统计。
+city_active_lines=运营中线路  {0}
+tip_city_active_lines=至少有 1 辆运营中车辆的线路。
+city_vehicles=车辆  {0}
+tip_city_vehicles=当前分配到各线路的车辆。
+city_route_length=线路总长度  {0}
+tip_city_route_length=已建成线路的总长度。
+city_onboard=在车上  {0}
+tip_city_onboard=当前正在受统计车辆上的乘客人数。
+city_lifetime_boardings=累计上车人次  {0}
+tip_city_lifetime_boardings=自开始城市统计或上次重置以来的数据。
+city_day_night=日间  {0}     夜间  {1}
+tip_city_day_night=按时段划分的累计上车人次。
+city_transfer_share=换乘  {0}（{1}）
+tip_city_transfer_share=换乘量占累计上车人次的比例。
+city_today_boardings=今日  {0}
+tip_city_today_boardings=今日的上车人次。
+city_yesterday_boardings=昨日  {0}
+tip_city_yesterday_boardings=上一个完整游戏日的上车人次。
+city_avg_boardings=7 天均值  {0}
+tip_city_avg_boardings=最多 7 个已完成游戏日的平均值。
+city_waiting_issues=滞留  {0}     不耐烦  {1}
+tip_city_waiting_issues=“滞留”使用最近 30 个模拟分钟的数据；“不耐烦”使用线路的滚动计数器。
+
+# --- v0.2.0: City finances ---
+city_finances_heading=财政    /    游戏货币
+tip_city_finances=观测到的付费上车人次 × 票价，不含免费行程。成本包含关联的基础设施。
+finance_lifetime=累计
+finance_today=今日
+finance_last_14d=近 14 天
+finance_col_period=时段
+finance_col_fares=票款
+finance_col_forgone=减免票款
+finance_col_vehicles=车辆
+finance_col_infra=设施
+finance_col_net=净收益
+finance_col_veh_pct=车辆%
+finance_col_full_pct=含设施%
+finance_col_fare_pax=票款/人
+finance_col_net_pax=净利/人
+tip_finance_period=只有完整结束的天数才计入 14 天合计
+tip_finance_fares=按观测票价计算的付费上车人次收入
+tip_finance_forgone=因“免费公共交通”而减免的票款
+tip_finance_vehicles=车辆维护成本
+tip_finance_infra=场站及关联车站的维护成本
+tip_finance_net=票款减去全部维护成本
+tip_finance_veh_pct=仅车辆维护成本的票款回收率
+tip_finance_full_pct=包含基础设施维护成本的票款回收率
+tip_finance_fare_pax=每位乘客带来的票款收入
+tip_finance_net_pax=每位乘客带来的利润（+）或补贴（−）
+
+# --- v0.2.0: Daily history charts ---
+chart_heading=每日历史图表
+tip_chart_heading=选择统计指标以及要显示的完整天数。
+chart_statistic=图表指标
+tip_chart_statistic=选择每根柱形所表示的数据。
+chart_metric_boardings=上车人次
+chart_metric_net_profit=净收益
+chart_metric_transfers=换乘量
+chart_metric_left_behind=滞留次数
+tip_chart_metric=显示每日{0}
+chart_range=图表范围
+tip_chart_range=图表中显示的完整天数。
+chart_days_14=14 天
+chart_days_30=30 天
+tip_chart_days_14=最多显示 14 个完整天数
+tip_chart_days_30=最多显示 30 个完整天数
+chart_selection={0} • 最近 {1} 个完整天数
+chart_day_night_legend=蓝色：日间，紫色：夜间
+tip_chart_selection=所选指标会更改此图表。今日数据会在游戏日结束后显示。
+chart_empty=暂无完整天数的记录。首个“{0}”柱形会在游戏日结束后出现。
+tip_chart_bar=第 {0} 天 • {1}  {2}
+
+# --- v0.2.0: Mode breakdown ---
+city_modes_heading=交通方式    /    累计上车人次与财务
+tip_city_modes=速度 = 所有已完成且校验有效的站间区间的总距离 ÷ 总时间
+tip_mode_share=占累计上车人次的 {0}
+city_mode_totals={0} 条线路     {1} 辆车     {2} 人次上车      {3}
+tip_mode_speed=按时间加权的速度
+city_mode_finances=票款  {0}     维护成本  {1}     净收益  {2}     票款回收率  {3}
+city_mode_cost_breakdown=车辆  {0}     基础设施  {1}
+
+# --- v0.2.0: District rankings ---
+city_district_heading=区划排名    /    点击定位
+tip_district_sample=比较各区划居民的小汽车与公共交通抽样出行。\n百分比表示其中小汽车或公共交通出行所占的比例。\n统计范围为今日及此前 13 天。仅对居民不少于 200 人且抽样出行不少于 25 次的区划进行排名。
+district_most_car=最依赖小汽车
+district_most_transit=最依赖公共交通
+district_busiest=上车人次最多
+district_busiest_per_1000=千人客流最高
+district_best_hub=最佳换乘枢纽
+district_most_stranded=滞留乘客最多
+district_best_farebox=票款回收率最高
+district_worst_farebox=票款回收率最低
+district_trip_rate={0}     {1} 次出行 / 千人
+tip_district_trip_sample=样本：{0} 次小汽车出行、{1} 次公共交通出行。居民人数：{2}。
+district_per_1000={0} / 千人
+tip_district_boardings=按站点所在区划统计的累计上车人次
+district_transfer_count={0} 次换乘
+tip_district_transfers=在出发站台发生的累计换乘次数
+district_waiting_issues={0} 滞留     {1} 不耐烦
+tip_district_waiting_issues=今日及此前 13 天
+tip_district_farebox=累计票款收入 ÷ 维护成本。线路成本按站点平均分摊。
+district_insufficient={0}     •     数据不足
+tip_district_no_qualifying=没有符合条件的区划
+
+# --- v0.2.0: Line leaders ---
+city_leaders_heading=红榜与黑榜    /    点击打开线路
+tip_city_leaders=仅统计当前存在的线路。财务结果包含基础设施。
+leader_ridden_lifetime=客流最高 • 累计
+leader_ridden_today=客流最高 • 今日
+leader_profitable=利润最高
+leader_subsidy=补贴需求最大
+leader_fastest=速度最快
+leader_slowest=速度最慢
+leader_transfers=换乘最多
+leader_boardings={0} 人次上车
+leader_outgoing={0} 次转出
+tip_leader_lifetime=自开始统计以来的累计数据
+leader_no_qualifying={0}     •     无符合条件的线路
